@@ -1,0 +1,1875 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vinyl Archiv</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0c0b09;--surface:#141210;--surface2:#1c1916;--surface3:#252119;
+  --border:#2e2a22;--border2:#3d3829;--gold:#c9a84c;--gold2:#e8c97a;--gold-dim:#7a6530;
+  --cream:#f0e8d5;--cream2:#d4c9b0;--muted:#7a7060;--red:#c0392b;--green:#27ae60;--blue:#2980b9;--orange:#e67e22;
+  --text:#e8dfc8;--text2:#b8ad96;
+  --groove:repeating-linear-gradient(90deg,transparent 0px,transparent 3px,rgba(201,168,76,0.03) 3px,rgba(201,168,76,0.03) 4px);
+  --shadow:0 4px 24px rgba(0,0,0,0.6);--shadow-lg:0 8px 48px rgba(0,0,0,0.8);--radius:4px;--radius-lg:8px;
+}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;line-height:1.6;overflow:hidden}
+::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-track{background:var(--surface)}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+#app{display:flex;height:100vh;overflow:hidden}
+.sidebar{width:230px;min-width:230px;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:10}
+.main{flex:1;overflow:hidden;display:flex;flex-direction:column}
+.sidebar-logo{padding:24px 20px 16px;border-bottom:1px solid var(--border)}
+.sidebar-logo h1{font-family:'Playfair Display',serif;font-size:18px;color:var(--gold);letter-spacing:.02em;line-height:1.2}
+.sidebar-logo span{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
+.sidebar-stats{padding:12px 20px;border-bottom:1px solid var(--border);display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat-mini{background:var(--surface2);border-radius:var(--radius);padding:8px;text-align:center}
+.stat-mini .n{font-family:'Playfair Display',serif;font-size:20px;color:var(--gold);line-height:1}
+.stat-mini .l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-top:2px}
+.sidebar-nav{flex:1;padding:12px 0;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 20px;cursor:pointer;color:var(--text2);font-size:13px;transition:all .15s;border-left:2px solid transparent}
+.nav-item:hover{color:var(--cream);background:var(--surface2)}
+.nav-item.active{color:var(--gold);background:var(--surface3);border-left-color:var(--gold)}
+.nav-badge{margin-left:auto;background:var(--red);color:#fff;font-family:'DM Mono',monospace;font-size:10px;padding:1px 6px;border-radius:10px;min-width:20px;text-align:center}
+.nav-badge.orange{background:var(--orange)}
+.nav-icon{font-size:16px;width:20px;text-align:center}
+.nav-section{padding:12px 20px 4px;font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em}
+.topbar{height:56px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:16px;flex-shrink:0}
+.topbar-title{font-family:'Playfair Display',serif;font-size:20px;color:var(--cream);flex:1}
+.search-wrap{position:relative;flex:1;max-width:360px}
+.search-wrap input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:7px 16px 7px 36px;color:var(--text);font-size:13px;outline:none;transition:border-color .2s;font-family:'DM Sans',sans-serif}
+.search-wrap input:focus{border-color:var(--gold-dim)}
+.search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-size:14px;pointer-events:none}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:var(--radius);border:none;cursor:pointer;font-size:13px;font-family:'DM Sans',sans-serif;font-weight:500;transition:all .15s}
+.btn-primary{background:var(--gold);color:#1a1500}.btn-primary:hover{background:var(--gold2)}
+.btn-secondary{background:var(--surface3);color:var(--text2);border:1px solid var(--border)}.btn-secondary:hover{background:var(--surface2);color:var(--cream);border-color:var(--border2)}
+.btn-danger{background:transparent;color:var(--red);border:1px solid var(--red)}.btn-danger:hover{background:var(--red);color:white}
+.btn-warning{background:transparent;color:var(--orange);border:1px solid var(--orange)}.btn-warning:hover{background:var(--orange);color:white}
+.btn-ghost{background:transparent;color:var(--muted);border:none}.btn-ghost:hover{color:var(--text)}
+.btn-sm{padding:5px 10px;font-size:12px}.btn-icon{padding:6px;width:32px;height:32px;justify-content:center}
+.filter-bar{display:flex;gap:8px;flex-wrap:wrap;padding:10px 24px;border-bottom:1px solid var(--border);background:var(--surface);flex-shrink:0;align-items:center}
+.filter-chip{padding:4px 12px;border-radius:20px;font-size:12px;cursor:pointer;border:1px solid var(--border);color:var(--text2);background:var(--surface2);transition:all .15s;white-space:nowrap}
+.filter-chip:hover{border-color:var(--gold-dim);color:var(--gold)}
+.filter-chip.active{background:var(--gold);color:#1a1500;border-color:var(--gold);font-weight:500}
+.view-toggle{display:flex;gap:2px;background:var(--surface2);border-radius:var(--radius);padding:3px}
+.view-btn{padding:4px 8px;border-radius:2px;border:none;cursor:pointer;background:transparent;color:var(--muted);transition:all .15s;font-size:14px}
+.view-btn.active{background:var(--surface3);color:var(--gold)}
+.content{flex:1;overflow-y:auto;padding:24px}
+.album-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}
+.album-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;cursor:pointer;transition:all .2s;position:relative}
+.album-card:hover{border-color:var(--gold-dim);transform:translateY(-2px);box-shadow:var(--shadow)}
+.album-card.is-dup{border-color:var(--orange)!important;box-shadow:0 0 0 1px var(--orange)}
+.album-card .cover{width:100%;aspect-ratio:1;background:var(--surface2);position:relative;overflow:hidden}
+.album-card .cover img{width:100%;height:100%;object-fit:cover}
+.no-cover{display:flex;align-items:center;justify-content:center;height:100%;background:var(--groove),var(--surface3)}
+.vinyl-disc{width:80px;height:80px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#1a1a1a 18%,#0a0a0a 18%,#0a0a0a 20%,#1a1a1a 20%);box-shadow:0 0 0 1px #333;position:relative}
+.vinyl-disc::after{content:'';position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0px,transparent 2px,rgba(255,255,255,0.03) 2px,rgba(255,255,255,0.03) 3px)}
+.album-card .info{padding:10px 12px}
+.album-card .info .artist{font-size:11px;color:var(--gold);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.05em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.album-card .info .title{font-family:'Playfair Display',serif;font-size:13px;color:var(--cream);line-height:1.3;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.album-card .info .meta{font-size:11px;color:var(--muted);margin-top:4px;display:flex;gap:6px}
+.medium-badge{position:absolute;top:8px;right:8px;background:rgba(0,0,0,0.75);color:var(--gold);font-family:'DM Mono',monospace;font-size:9px;padding:2px 6px;border-radius:10px;letter-spacing:.05em}
+.dup-badge{position:absolute;top:8px;left:8px;background:rgba(230,126,34,0.9);color:#fff;font-family:'DM Mono',monospace;font-size:9px;padding:2px 6px;border-radius:10px}
+.serie-group{margin-bottom:24px}
+.serie-header{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-lg);margin-bottom:12px;cursor:pointer;transition:all .15s}
+.serie-header:hover{border-color:var(--gold-dim)}
+.serie-header .serie-name{font-family:'Playfair Display',serif;font-size:16px;color:var(--gold)}
+.serie-header .serie-count{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);background:var(--surface3);padding:2px 8px;border-radius:10px}
+.serie-header .serie-toggle{margin-left:auto;color:var(--muted);font-size:16px;transition:transform .2s}
+.serie-header.collapsed .serie-toggle{transform:rotate(-90deg)}
+.album-list{display:flex;flex-direction:column;gap:4px}
+.list-header{padding:6px 14px;display:grid;grid-template-columns:44px 1fr 160px 100px 80px 80px 72px;gap:12px;font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.album-list-item{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;display:grid;grid-template-columns:44px 1fr 160px 100px 80px 80px 72px;align-items:center;gap:12px;cursor:pointer;transition:all .15s}
+.album-list-item:hover{border-color:var(--border2);background:var(--surface2)}
+.album-list-item.is-dup{border-left:3px solid var(--orange)}
+.list-thumb{width:44px;height:44px;border-radius:var(--radius);overflow:hidden;background:var(--surface3);flex-shrink:0}
+.list-thumb img{width:100%;height:100%;object-fit:cover}
+.list-thumb .no-thumb{width:44px;height:44px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.list-actions{display:flex;gap:4px}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px)}
+.modal{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius-lg);width:100%;max-width:860px;max-height:90vh;display:flex;flex-direction:column;box-shadow:var(--shadow-lg)}
+.modal-header{padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.modal-header h2{font-family:'Playfair Display',serif;font-size:20px;color:var(--cream)}
+.modal-body{flex:1;overflow-y:auto;padding:24px}
+.modal-footer{padding:16px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;flex-shrink:0}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:24px}
+.tab{padding:8px 16px;cursor:pointer;font-size:13px;color:var(--muted);border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .15s}
+.tab:hover{color:var(--text)}.tab.active{color:var(--gold);border-bottom-color:var(--gold)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form-full{grid-column:1/-1}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-family:'DM Mono',monospace}
+.field input,.field select,.field textarea{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:8px 10px;color:var(--text);font-size:13px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s;width:100%}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold-dim)}
+.field textarea{resize:vertical;min-height:80px}
+.field select option{background:var(--surface2)}
+.checkbox-row{display:flex;align-items:center;gap:8px;cursor:pointer;padding:8px 0}
+.checkbox-row input[type=checkbox]{width:16px;height:16px;accent-color:var(--gold);cursor:pointer}
+.checkbox-row span{font-size:13px;color:var(--text2)}
+.lager-preview{padding:8px 10px;background:var(--surface3);border:1px solid var(--border);border-radius:var(--radius);font-family:'DM Mono',monospace;color:var(--gold);letter-spacing:.1em;font-size:14px}
+.cover-upload{border:2px dashed var(--border2);border-radius:var(--radius-lg);padding:20px;text-align:center;cursor:pointer;transition:all .2s;position:relative;min-height:160px;display:flex;align-items:center;justify-content:center}
+.cover-upload:hover{border-color:var(--gold-dim);background:var(--surface2)}
+.cover-upload.has-image{border-style:solid;border-color:var(--border2);padding:0;overflow:hidden}
+.cover-upload img{width:100%;height:180px;object-fit:cover;display:block}
+.cover-overlay{position:absolute;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;gap:8px;opacity:0;transition:opacity .2s}
+.cover-upload:hover .cover-overlay{opacity:1}
+.cover-placeholder{color:var(--muted);text-align:center}
+.cover-placeholder .icon{font-size:32px;display:block;margin-bottom:8px}
+.cover-placeholder p{font-size:12px}
+.detail-grid-layout{display:grid;grid-template-columns:300px 1fr;gap:24px}
+.detail-cover-wrap{border-radius:var(--radius-lg);overflow:hidden;background:var(--surface2);aspect-ratio:1;border:1px solid var(--border)}
+.detail-cover-wrap img{width:100%;height:100%;object-fit:cover}
+.detail-info{display:flex;flex-direction:column;gap:14px}
+.detail-artist{font-family:'DM Mono',monospace;font-size:13px;color:var(--gold);text-transform:uppercase;letter-spacing:.1em}
+.detail-title{font-family:'Playfair Display',serif;font-size:26px;color:var(--cream);line-height:1.2}
+.klassik-composer{font-family:'Playfair Display',serif;font-style:italic;color:var(--cream2);font-size:15px}
+.detail-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.dfield{padding:10px 12px;background:var(--surface2);border-radius:var(--radius)}
+.dfield .dl{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px}
+.dfield .dv{font-size:13px;color:var(--cream)}
+.lager-code{font-family:'DM Mono',monospace;font-size:20px;color:var(--gold);background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius);padding:10px 16px;letter-spacing:.1em;display:inline-block}
+.rating-wrap{display:flex;gap:3px}
+.star{color:var(--border2);font-size:16px}.star.on{color:var(--gold)}
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:10px;font-size:11px;font-family:'DM Mono',monospace}
+.badge-vinyl{background:rgba(201,168,76,.15);color:var(--gold)}
+.badge-cd{background:rgba(41,128,185,.15);color:#5dade2}
+.badge-sacd{background:rgba(39,174,96,.15);color:#52be80}
+.tag{display:inline-flex;padding:2px 8px;border-radius:3px;font-size:11px;background:var(--surface3);color:var(--text2);border:1px solid var(--border)}
+.tag-gold{color:var(--gold)}.tag-green{color:var(--green)}.tag-orange{color:var(--orange);border-color:var(--orange)}
+.tags-row{display:flex;gap:6px;flex-wrap:wrap}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:16px;margin-bottom:24px}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px}
+.stat-card .num{font-family:'Playfair Display',serif;font-size:36px;color:var(--gold);line-height:1}
+.stat-card .slabel{font-size:12px;color:var(--muted);margin-top:4px;text-transform:uppercase;letter-spacing:.08em}
+.stat-card .sub{font-size:11px;color:var(--text2);margin-top:8px}
+.charts-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden}
+.card-header{padding:14px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-title{font-family:'Playfair Display',serif;font-size:15px;color:var(--cream)}
+.card-body{padding:16px 20px}
+.bar-chart{display:flex;flex-direction:column;gap:8px}
+.bar-row{display:flex;align-items:center;gap:10px}
+.bar-label{width:130px;font-size:12px;color:var(--text2);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-track{flex:1;height:18px;background:var(--surface2);border-radius:2px;overflow:hidden}
+.bar-fill{height:100%;background:linear-gradient(90deg,var(--gold-dim),var(--gold));border-radius:2px;transition:width .6s cubic-bezier(.4,0,.2,1)}
+.bar-count{width:28px;font-family:'DM Mono',monospace;font-size:11px;color:var(--muted)}
+.regal-section{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-lg);overflow:hidden;margin-bottom:16px}
+.regal-header-bar{padding:14px 20px;background:var(--surface2);border-bottom:1px solid var(--border);font-family:'Playfair Display',serif;font-size:16px;color:var(--gold)}
+.regal-fach{padding:12px 20px;border-bottom:1px solid var(--border)}
+.regal-fach:last-child{border-bottom:none}
+.regal-fach-title{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px}
+.regal-items{display:flex;flex-wrap:wrap;gap:6px}
+.regal-item{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);padding:4px 10px;font-size:12px;color:var(--text2);cursor:pointer;transition:all .15s}
+.regal-item:hover{border-color:var(--gold-dim);color:var(--gold)}
+.import-zone{border:2px dashed var(--border2);border-radius:var(--radius-lg);padding:40px;text-align:center;cursor:pointer;transition:all .2s}
+.import-zone:hover{border-color:var(--gold-dim);background:var(--surface2)}
+.dup-group{background:var(--surface);border:1px solid var(--orange);border-radius:var(--radius-lg);overflow:hidden;margin-bottom:16px}
+.dup-group-header{padding:12px 20px;background:rgba(230,126,34,0.1);border-bottom:1px solid rgba(230,126,34,0.3);display:flex;align-items:center;gap:10px}
+.dup-group-title{font-family:'Playfair Display',serif;font-size:15px;color:var(--orange)}
+.dup-reason{font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);padding:2px 8px;border-radius:10px;background:var(--surface3)}
+.dup-list{padding:12px 20px;display:flex;flex-direction:column;gap:8px}
+.dup-item{display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:12px;padding:8px 12px;background:var(--surface2);border-radius:var(--radius);border:1px solid var(--border)}
+.dup-item-thumb{width:40px;height:40px;border-radius:2px;overflow:hidden;background:var(--surface3)}
+.dup-item-thumb img{width:100%;height:100%;object-fit:cover}
+.serien-overview{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.serie-card{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius-lg);overflow:hidden;cursor:pointer;transition:all .2s}
+.serie-card:hover{border-color:var(--gold-dim);box-shadow:var(--shadow)}
+.serie-card-header{padding:14px 18px;background:var(--surface2);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.serie-card-name{font-family:'Playfair Display',serif;font-size:16px;color:var(--gold);flex:1}
+.serie-card-count{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);background:var(--surface3);padding:2px 8px;border-radius:10px}
+.serie-card-albums{padding:10px 18px;display:flex;flex-direction:column;gap:4px;max-height:160px;overflow:hidden}
+.serie-card-album{font-size:12px;color:var(--text2);display:flex;align-items:center;gap:8px;padding:3px 0;border-bottom:1px solid var(--border)}
+.serie-card-album:last-child{border-bottom:none}
+.serie-nr{font-family:'DM Mono',monospace;font-size:10px;color:var(--gold);min-width:24px}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;gap:12px;color:var(--muted)}
+.empty .eicon{font-size:48px;opacity:.4}
+.toast-wrap{position:fixed;bottom:24px;right:24px;display:flex;flex-direction:column;gap:8px;z-index:200;pointer-events:none}
+.toast{background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius);padding:10px 16px;font-size:13px;color:var(--text);box-shadow:var(--shadow);animation:slideIn .2s ease;pointer-events:all}
+.toast.success{border-left:3px solid var(--green)}.toast.error{border-left:3px solid var(--red)}.toast.warning{border-left:3px solid var(--orange)}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+.confirm-box{background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-lg);padding:24px;max-width:440px;width:100%;box-shadow:var(--shadow-lg)}
+.confirm-box h3{font-family:'Playfair Display',serif;font-size:18px;color:var(--cream);margin-bottom:10px}
+.confirm-box p{font-size:13px;color:var(--text2);margin-bottom:16px}
+.confirm-actions{display:flex;justify-content:flex-end;gap:8px}
+.dup-warn-box{background:var(--surface2);border:2px solid var(--orange);border-radius:var(--radius-lg);padding:24px;max-width:520px;width:100%;box-shadow:var(--shadow-lg)}
+.dup-warn-box h3{font-family:'Playfair Display',serif;font-size:18px;color:var(--orange);margin-bottom:8px}
+.dup-warn-matches{margin:12px 0;display:flex;flex-direction:column;gap:8px}
+.dup-match-row{padding:10px 12px;background:var(--surface3);border-radius:var(--radius);border:1px solid var(--border);font-size:13px}
+.dup-match-row .dmr-title{color:var(--cream);font-family:'Playfair Display',serif}
+.dup-match-row .dmr-reason{font-size:11px;color:var(--orange);font-family:'DM Mono',monospace;margin-top:2px}
+.dup-warn-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.divider{width:1px;background:var(--border);height:24px}
+.hidden{display:none!important}
+.sc-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.85);z-index:150;display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(6px)}
+.sc-modal{background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius-lg);width:100%;max-width:720px;max-height:92vh;display:flex;flex-direction:column;box-shadow:var(--shadow-lg)}
+.sc-header{padding:18px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.sc-header h2{font-family:'Playfair Display',serif;font-size:18px;color:var(--cream)}
+.sc-body{flex:1;overflow-y:auto;padding:24px}
+.sc-footer{padding:14px 24px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-shrink:0}
+.sc-steps{display:flex;gap:0;margin-bottom:28px}
+.sc-step{flex:1;text-align:center;position:relative}
+.sc-step::after{content:'';position:absolute;top:14px;left:50%;width:100%;height:2px;background:var(--border);z-index:0}
+.sc-step:last-child::after{display:none}
+.sc-step-dot{width:28px;height:28px;border-radius:50%;border:2px solid var(--border2);background:var(--surface2);margin:0 auto 6px;display:flex;align-items:center;justify-content:center;font-size:12px;position:relative;z-index:1;transition:all .2s}
+.sc-step.active .sc-step-dot{border-color:var(--gold);background:var(--gold);color:#1a1500;font-weight:700}
+.sc-step.done .sc-step-dot{border-color:var(--green);background:var(--green);color:white}
+.sc-step-label{font-size:10px;color:var(--muted);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.06em}
+.sc-step.active .sc-step-label{color:var(--gold)}
+.sc-search-box{background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-lg);padding:20px;margin-bottom:16px}
+.sc-search-row{display:flex;gap:8px;margin-bottom:12px}
+.sc-search-row input{flex:1;background:var(--surface3);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;color:var(--text);font-size:14px;font-family:'DM Sans',sans-serif;outline:none;transition:border-color .2s}
+.sc-search-row input:focus{border-color:var(--gold-dim)}
+.sc-search-hint{font-size:12px;color:var(--muted);display:flex;gap:16px;flex-wrap:wrap}
+.scanner-wrap{position:relative;background:#000;border-radius:var(--radius-lg);overflow:hidden;margin-bottom:16px}
+.scanner-wrap video{width:100%;display:block;max-height:260px;object-fit:cover}
+.scanner-overlay-line{position:absolute;left:10%;right:10%;top:50%;height:2px;background:rgba(201,168,76,0.8);box-shadow:0 0 8px rgba(201,168,76,0.6);animation:scanPulse 2s ease-in-out infinite}
+@keyframes scanPulse{0%,100%{opacity:.6}50%{opacity:1}}
+.scanner-corner{position:absolute;width:24px;height:24px;border-color:var(--gold);border-style:solid}
+.sc-tl{top:12px;left:12px;border-width:3px 0 0 3px}.sc-tr{top:12px;right:12px;border-width:3px 3px 0 0}
+.sc-bl{bottom:12px;left:12px;border-width:0 0 3px 3px}.sc-br{bottom:12px;right:12px;border-width:0 3px 3px 0}
+.scanner-status{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.75);color:var(--gold);font-family:'DM Mono',monospace;font-size:11px;padding:4px 12px;border-radius:10px;white-space:nowrap}
+.sc-source-tabs{display:flex;gap:6px;margin-bottom:14px}
+.sc-src-tab{padding:6px 14px;border-radius:20px;font-size:12px;cursor:pointer;border:1px solid var(--border);color:var(--text2);background:var(--surface2);transition:all .15s;display:flex;align-items:center;gap:6px}
+.sc-src-tab:hover{border-color:var(--gold-dim);color:var(--gold)}
+.sc-src-tab.active{background:var(--gold);color:#1a1500;border-color:var(--gold);font-weight:500}
+.sc-src-tab .src-count{font-family:'DM Mono',monospace;font-size:10px;padding:1px 5px;border-radius:8px;background:rgba(0,0,0,0.2)}
+.sc-results{display:flex;flex-direction:column;gap:8px}
+.sc-result-item{background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:14px 16px;cursor:pointer;transition:all .15s;display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center}
+.sc-result-item:hover{border-color:var(--gold-dim)}
+.sc-result-item.selected{border-color:var(--gold);background:var(--surface3);box-shadow:0 0 0 1px var(--gold)}
+.sc-result-cover{width:56px;height:56px;border-radius:var(--radius);object-fit:cover;background:var(--surface3)}
+.sc-result-info .title{font-family:'Playfair Display',serif;font-size:15px;color:var(--cream);line-height:1.2}
+.sc-result-info .sub{font-size:12px;color:var(--text2);margin-top:2px}
+.sc-result-info .meta{font-size:11px;color:var(--muted);margin-top:4px;display:flex;gap:8px;flex-wrap:wrap}
+.sc-source-badge{font-family:'DM Mono',monospace;font-size:9px;padding:2px 6px;border-radius:6px;flex-shrink:0}
+.sc-source-badge.discogs{background:rgba(247,105,14,0.15);color:#f7690e}
+.sc-source-badge.musicbrainz{background:rgba(186,112,220,0.15);color:#ba70dc}
+.sc-preview{background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-lg);overflow:hidden}
+.sc-preview-header{padding:12px 16px;background:var(--surface3);border-bottom:1px solid var(--border);font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.sc-preview-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--border)}
+.sc-preview-field{background:var(--surface2);padding:10px 12px}
+.sc-preview-field .pfl{font-size:10px;color:var(--muted);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+.sc-preview-field .pfv{font-size:13px;color:var(--cream)}
+.sc-loading{display:flex;flex-direction:column;align-items:center;gap:12px;padding:32px;color:var(--muted)}
+.sc-spinner{width:32px;height:32px;border:3px solid var(--border2);border-top-color:var(--gold);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.sc-empty{text-align:center;padding:32px;color:var(--muted)}
+.sc-empty .eicon{font-size:36px;opacity:.4;display:block;margin-bottom:8px}
+.mass-counter{background:var(--surface2);border:1px solid var(--gold-dim);border-radius:var(--radius);padding:6px 14px;font-family:'DM Mono',monospace;font-size:12px;color:var(--gold)}
+.cam-wrap{position:relative;background:#000;border-radius:var(--radius-lg);overflow:hidden;margin-bottom:12px}
+.cam-wrap video{width:100%;display:block;max-height:220px;object-fit:cover}
+
+
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="sidebar">
+    <div class="sidebar-logo"><h1>Vinyl<br>Archiv</h1><span>Musiksammlung</span></div>
+    <div class="sidebar-stats">
+      <div class="stat-mini"><div class="n" id="stat-vinyl">0</div><div class="l">Vinyl</div></div>
+      <div class="stat-mini"><div class="n" id="stat-cd">0</div><div class="l">CDs</div></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Sammlung</div>
+      <div class="nav-item active" data-view="sammlung"><span class="nav-icon">🎵</span> Alle Alben</div>
+      <div class="nav-item" data-view="serien"><span class="nav-icon">🗂</span> Serien <span class="nav-badge orange hidden" id="badge-serien">0</span></div>
+      <div class="nav-item" data-view="regal"><span class="nav-icon">📚</span> Regalverwaltung</div>
+      <div class="nav-section">Prüfung</div>
+      <div class="nav-item" data-view="duplikate"><span class="nav-icon">⚠️</span> Duplikate <span class="nav-badge hidden" id="badge-dup">0</span></div>
+      <div class="nav-section">Analyse</div>
+      <div class="nav-item" data-view="statistik"><span class="nav-icon">📊</span> Statistiken</div>
+      <div class="nav-section">System</div>
+      <div class="nav-item" data-view="importexport"><span class="nav-icon">💾</span> Import / Export</div>
+    </nav>
+  </div>
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-title" id="topbar-title">Musiksammlung</div>
+      <div id="topbar-tools" style="display:flex;align-items:center;gap:12px;flex:1">
+        <div class="search-wrap">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="search-input" placeholder="Suchen nach Album, Künstler, Komponist...">
+        </div>
+        <div class="view-toggle">
+          <button class="view-btn active" id="btn-grid">⊞</button>
+          <button class="view-btn" id="btn-list">☰</button>
+        </div>
+        <button class="btn btn-secondary" id="btn-mass">⚡ Masse</button>
+        <button class="btn btn-primary" id="btn-add">+ Neue Platte</button>
+      </div>
+    </div>
+    <div class="filter-bar" id="filter-bar">
+      <span class="filter-chip active" data-medium="Alle">Alle</span>
+      <span class="filter-chip" data-medium="Vinyl">Vinyl</span>
+      <span class="filter-chip" data-medium="CD">CD</span>
+      <span class="filter-chip" data-medium="SACD">SACD</span>
+      <div class="divider"></div>
+      <span class="filter-chip active" data-genre="Alle">Alle Genres</span>
+    </div>
+    <div class="content" id="content"></div>
+  </div>
+</div>
+<div class="toast-wrap" id="toasts"></div>
+<template id="tpl-form">
+<div class="modal-overlay" id="form-overlay">
+  <div class="modal">
+    <div class="modal-header"><h2 id="form-title">Neues Album</h2><button class="btn btn-ghost btn-icon" id="form-close">✕</button></div>
+    <div class="modal-body">
+      <div class="tabs" id="form-tabs">
+        <div class="tab active" data-tab="stamm">📋 Stammdaten</div>
+        <div class="tab" data-tab="klassik">🎼 Klassik</div>
+        <div class="tab" data-tab="sammlung">📦 Sammlung</div>
+        <div class="tab" data-tab="lager">📍 Lager</div>
+        <div class="tab" data-tab="cover">🖼 Cover</div>
+        <div class="tab" data-tab="extras">⭐ Extras</div>
+      </div>
+      <div id="tab-stamm" class="tab-panel">
+        <div class="form-grid">
+          <div class="field form-full"><label>Medium</label><select id="f-medium"><option>Vinyl LP</option><option>Vinyl Single</option><option>Vinyl EP</option><option>CD</option><option>SACD</option><option>DVD-Audio</option><option>Blu-ray Audio</option></select></div>
+          <div class="field"><label>Künstler / Interpret</label><input id="f-kuenstler" placeholder="z.B. Berliner Philharmoniker"></div>
+          <div class="field"><label>Album / Titel *</label><input id="f-album" placeholder="Albumtitel"></div>
+          <div class="field"><label>Genre</label><select id="f-genre"><option>Klassik</option><option>Symphonie</option><option>Kammermusik</option><option>Oper</option><option>Chor</option><option>Jazz</option><option>Pop</option><option>Rock</option><option>Blues</option><option>Folk</option><option>Electronic</option><option>Weltmusik</option><option>Sonstiges</option></select></div>
+          <div class="field"><label>Erscheinungsjahr</label><input id="f-jahr" placeholder="1975"></div>
+          <div class="field"><label>Label</label><input id="f-label" placeholder="Deutsche Grammophon"></div>
+          <div class="field"><label>Land</label><input id="f-land" placeholder="DE"></div>
+          <div class="field"><label>Katalognummer</label><input id="f-katalog" placeholder="2530 516"></div>
+          <div class="field"><label>Format</label><select id="f-format"><option>12"</option><option>10"</option><option>7"</option><option>Standard CD</option><option>Box Set</option><option>Doppelalbum</option><option>Triple Album</option></select></div>
+          <div class="field form-full"><label>Bemerkung</label><textarea id="f-bemerkung" placeholder="Notizen..."></textarea></div>
+        </div>
+      </div>
+      <div id="tab-klassik" class="tab-panel hidden">
+        <div class="form-grid">
+          <div class="field"><label>Komponist</label><input id="f-komponist" placeholder="Ludwig van Beethoven"></div>
+          <div class="field"><label>Dirigent</label><input id="f-dirigent" placeholder="Herbert von Karajan"></div>
+          <div class="field form-full"><label>Orchester / Ensemble</label><input id="f-orchester" placeholder="Berliner Philharmoniker"></div>
+          <div class="field form-full"><label>Solisten</label><input id="f-solisten" placeholder="z.B. Anne-Sophie Mutter, Violine"></div>
+          <div class="field"><label>Aufnahmejahr</label><input id="f-aufnahmejahr" placeholder="1963"></div>
+        </div>
+      </div>
+      <div id="tab-sammlung" class="tab-panel hidden">
+        <div class="form-grid">
+          <div class="field"><label>Zustand</label><select id="f-zustand"><option>Mint (M)</option><option>Near Mint (NM)</option><option>Very Good Plus (VG+)</option><option>Very Good (VG)</option><option>Good Plus (G+)</option><option>Good (G)</option><option>Fair (F)</option><option>Poor (P)</option></select></div>
+          <div class="field"><label>Kaufdatum</label><input type="date" id="f-kaufdatum"></div>
+          <div class="field"><label>Kaufpreis (€)</label><input id="f-kaufpreis" placeholder="0.00"></div>
+          <div class="field"><label>Geschätzter Wert (€)</label><input id="f-wert" placeholder="0.00"></div>
+          <div class="field"><label>Serie</label><input id="f-serie" placeholder="z.B. Karajan Symphonien"></div>
+          <div class="field"><label>Seriennummer</label><input id="f-serienNr"></div>
+          <div class="field"><label>Box / Set</label><input id="f-box"></div>
+          <div class="field"><label>Disk Nr.</label><input id="f-diskNr"></div>
+          <div class="field"><label>Matrixnummer</label><input id="f-matrix"></div>
+          <div class="field" style="justify-content:flex-end"><label class="checkbox-row"><input type="checkbox" id="f-erstpressung"><span>Erstpressung</span></label></div>
+        </div>
+      </div>
+      <div id="tab-lager" class="tab-panel hidden">
+        <div class="form-grid">
+          <div class="field"><label>Regal</label><input id="f-regal" placeholder="A"></div>
+          <div class="field"><label>Fach</label><input id="f-fach" placeholder="3"></div>
+          <div class="field"><label>Position</label><input id="f-position" placeholder="12"></div>
+          <div class="field"><label>Lagerort-Code</label><div class="lager-preview" id="lager-preview">—</div></div>
+        </div>
+      </div>
+      <div id="tab-cover" class="tab-panel hidden">
+        <div class="form-grid">
+          <div class="field"><label>Front Cover</label>
+            <div class="cover-upload" id="front-upload"><div class="cover-placeholder"><span class="icon">🖼</span><p>Klicken oder Bild hochladen</p></div><div class="cover-overlay"><button class="btn btn-secondary btn-sm" id="front-remove">🗑 Entfernen</button></div></div>
+            <input type="file" id="front-file" accept="image/*" capture="environment" style="display:none">
+          </div>
+          <div class="field"><label>Back Cover</label>
+            <div class="cover-upload" id="back-upload"><div class="cover-placeholder"><span class="icon">🖼</span><p>Klicken oder Bild hochladen</p></div><div class="cover-overlay"><button class="btn btn-secondary btn-sm" id="back-remove">🗑 Entfernen</button></div></div>
+            <input type="file" id="back-file" accept="image/*" capture="environment" style="display:none">
+          </div>
+        </div>
+      </div>
+      <div id="tab-extras" class="tab-panel hidden">
+        <div class="form-grid">
+          <div class="field"><label>Zuletzt gehört</label><input type="date" id="f-gehoert"></div>
+          <div class="field"><label>Bewertung (1–10)</label><input type="number" min="1" max="10" id="f-bewertung"></div>
+          <div class="field"><label class="checkbox-row"><input type="checkbox" id="f-digitalisiert"><span>Digitalisiert</span></label></div>
+          <div class="field"><label>Dateiformat</label><input id="f-dateiformat" placeholder="FLAC, WAV ..."></div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" id="form-cancel">Abbrechen</button>
+      <button class="btn btn-primary" id="form-save">💾 Speichern</button>
+    </div>
+  </div>
+</div>
+</template>
+<div class="toast-wrap" id="toasts"></div>
+<script>
+// ─── State ────────────────────────────────────────────────────────────────────
+
+// ─── State ────────────────────────────────────────────────────────────────────
+const STORAGE_KEY = 'vinyl-archiv-v1';
+let state = {
+  alben: [], view: 'sammlung', displayMode: 'grid',
+  suche: '', filterMedium: 'Alle', filterGenre: 'Alle',
+  editId: null, formFrontCover: null, formBackCover: null,
+  collapsedSeries: new Set(),
+};
+
+function genId(){ return Date.now().toString(36)+Math.random().toString(36).slice(2); }
+function today(){ return new Date().toISOString().slice(0,10); }
+function esc(s){ return s?String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'):''; }
+function norm(s){ return (s||'').trim().toLowerCase(); }
+
+// ─── Storage ──────────────────────────────────────────────────────────────────
+function saveData(){ try{ localStorage.setItem(STORAGE_KEY,JSON.stringify(state.alben)); }catch(e){} }
+function loadData(){ try{ const r=localStorage.getItem(STORAGE_KEY); if(r) state.alben=JSON.parse(r); }catch(e){} }
+
+// ─── Toast ────────────────────────────────────────────────────────────────────
+function toast(msg,type='success'){
+  const wrap=document.getElementById('toasts');
+  const el=document.createElement('div');
+  el.className=`toast ${type}`;el.textContent=msg;
+  wrap.appendChild(el);
+  setTimeout(()=>el.remove(),3500);
+}
+
+// ─── Duplikat-Erkennung ───────────────────────────────────────────────────────
+function findDuplicates(excludeId){
+  const groups=[];
+  const alben=excludeId?state.alben.filter(a=>a.id!==excludeId):state.alben;
+  const seen=new Set();
+
+  alben.forEach((a,i)=>{
+    if(seen.has(a.id)) return;
+    const matches=[];
+    alben.forEach((b,j)=>{
+      if(i===j||seen.has(b.id)) return;
+      const reasons=[];
+      // Gleicher Titel + Künstler
+      const aTitle=norm(a.album), bTitle=norm(b.album);
+      const aArt=norm(a.kuenstler)||norm(a.komponist), bArt=norm(b.kuenstler)||norm(b.komponist);
+      if(aTitle&&bTitle&&aTitle===bTitle&&aArt&&bArt&&aArt===bArt) reasons.push('Gleicher Titel & Künstler');
+      // Gleiche Katalognummer
+      const aCat=norm(a.katalognummer), bCat=norm(b.katalognummer);
+      if(aCat&&bCat&&aCat===bCat) reasons.push('Gleiche Katalognummer');
+      if(reasons.length) matches.push({album:b,reasons});
+    });
+    if(matches.length){
+      seen.add(a.id);
+      matches.forEach(m=>seen.add(m.album.id));
+      groups.push({main:a,matches,reasons:[...new Set(matches.flatMap(m=>m.reasons))]});
+    }
+  });
+  return groups;
+}
+
+function getDupIds(){
+  const dups=findDuplicates();
+  const ids=new Set();
+  dups.forEach(g=>{ ids.add(g.main.id); g.matches.forEach(m=>ids.add(m.album.id)); });
+  return ids;
+}
+
+// ─── Serien ───────────────────────────────────────────────────────────────────
+function getSerien(){
+  const map={};
+  state.alben.forEach(a=>{
+    if(!a.serie) return;
+    if(!map[a.serie]) map[a.serie]=[];
+    map[a.serie].push(a);
+  });
+  Object.values(map).forEach(arr=>arr.sort((a,b)=>(parseInt(a.serienNr)||999)-(parseInt(b.serienNr)||999)));
+  return map;
+}
+
+// ─── Filtered alben ───────────────────────────────────────────────────────────
+function getFiltered(){
+  return state.alben.filter(a=>{
+    const q=state.suche.toLowerCase();
+    const matchSuche=!q||[a.album,a.kuenstler,a.komponist,a.dirigent,a.orchester,a.label,a.katalognummer,a.genre,a.serie].some(f=>f?.toLowerCase().includes(q));
+    const matchMedium=state.filterMedium==='Alle'||a.medium?.includes(state.filterMedium);
+    const matchGenre=state.filterGenre==='Alle'||a.genre===state.filterGenre;
+    return matchSuche&&matchMedium&&matchGenre;
+  });
+}
+
+// ─── Sidebar badges ───────────────────────────────────────────────────────────
+function updateSidebarStats(){
+  document.getElementById('stat-vinyl').textContent=state.alben.filter(a=>a.medium?.includes('Vinyl')).length;
+  document.getElementById('stat-cd').textContent=state.alben.filter(a=>a.medium?.includes('CD')).length;
+  // Dup badge
+  const dups=findDuplicates();
+  const dupBadge=document.getElementById('badge-dup');
+  if(dups.length){ dupBadge.textContent=dups.length; dupBadge.classList.remove('hidden'); }
+  else dupBadge.classList.add('hidden');
+  // Serien badge
+  const serien=getSerien();
+  const serienCount=Object.keys(serien).length;
+  const serienBadge=document.getElementById('badge-serien');
+  if(serienCount){ serienBadge.textContent=serienCount; serienBadge.classList.remove('hidden'); }
+  else serienBadge.classList.add('hidden');
+}
+
+// ─── Nav ──────────────────────────────────────────────────────────────────────
+function setView(v){
+  state.view=v;
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.toggle('active',n.dataset.view===v));
+  const titles={sammlung:'Musiksammlung',regal:'Regalverwaltung',statistik:'Statistiken',importexport:'Import / Export',duplikate:'Duplikat-Prüfung',serien:'Serien-Übersicht'};
+  document.getElementById('topbar-title').textContent=titles[v]||v;
+  const tools=document.getElementById('topbar-tools');
+  const filterBar=document.getElementById('filter-bar');
+  if(v==='sammlung'){ tools.style.display='flex'; filterBar.style.display='flex'; }
+  else{ tools.style.display='none'; filterBar.style.display='none'; }
+  render();
+}
+
+// ─── Filter bar ───────────────────────────────────────────────────────────────
+function buildFilterBar(){
+  const bar=document.getElementById('filter-bar');
+  bar.querySelectorAll('[data-genre]').forEach(c=>c.remove());
+  const genres=['Alle',...Array.from(new Set(state.alben.map(a=>a.genre).filter(Boolean)))];
+  genres.forEach(g=>{
+    const chip=document.createElement('span');
+    chip.className='filter-chip'+(state.filterGenre===g?' active':'');
+    chip.dataset.genre=g;chip.textContent=g==='Alle'?'Alle Genres':g;
+    chip.addEventListener('click',()=>{ state.filterGenre=g; bar.querySelectorAll('[data-genre]').forEach(c=>c.classList.toggle('active',c.dataset.genre===g)); render(); });
+    bar.appendChild(chip);
+  });
+  bar.querySelectorAll('[data-medium]').forEach(c=>{
+    c.classList.toggle('active',c.dataset.medium===state.filterMedium);
+    c.onclick=()=>{ state.filterMedium=c.dataset.medium; bar.querySelectorAll('[data-medium]').forEach(x=>x.classList.toggle('active',x.dataset.medium===c.dataset.medium)); render(); };
+  });
+}
+
+// ─── Medium helpers ───────────────────────────────────────────────────────────
+function medBadge(a){
+  const m=a.medium||'';
+  const cls=m.includes('CD')?'badge-cd':m.includes('SACD')?'badge-sacd':'badge-vinyl';
+  const s=m.includes('LP')?'LP':m.includes('Single')?'7"':m.includes('EP')?'EP':m.includes('SACD')?'SACD':m.includes('CD')?'CD':'LP';
+  return `<span class="badge ${cls}">${s}</span>`;
+}
+function medShort(a){
+  const m=a.medium||'';
+  return m.includes('LP')?'LP':m.includes('Single')?'7"':m.includes('EP')?'EP':m.includes('SACD')?'SACD':m.includes('CD')?'CD':'LP';
+}
+function lagerCode(a){ return [a.regal,a.fach,a.position].filter(Boolean).join('-')||'—'; }
+function vinylSvg(){ return '<div class="vinyl-disc"></div>'; }
+
+// ─── Render: Sammlung ─────────────────────────────────────────────────────────
+function renderSammlung(){
+  buildFilterBar();
+  const filtered=getFiltered();
+  const dupIds=getDupIds();
+  const serien=getSerien();
+  const content=document.getElementById('content');
+
+  if(filtered.length===0){
+    content.innerHTML=`<div class="empty"><span class="eicon">🎵</span><p>${state.alben.length===0?'Noch keine Alben. Klicke auf "+ Album" um zu beginnen.':'Keine Treffer.'}</p>${state.alben.length===0?'<button class="btn btn-primary" id="btn-add-empty">+ Erstes Album</button>':''}</div>`;
+    document.getElementById('btn-add-empty')?.addEventListener('click',()=>openForm(null));
+    return;
+  }
+
+  // Serien-Gruppierung
+  const serienAlben={};
+  const ohneSerieAlben=[];
+  filtered.forEach(a=>{
+    if(a.serie&&serien[a.serie]){ if(!serienAlben[a.serie]) serienAlben[a.serie]=[]; serienAlben[a.serie].push(a); }
+    else ohneSerieAlben.push(a);
+  });
+
+  let html='';
+
+  // Serien-Gruppen ausgeben
+  Object.entries(serienAlben).forEach(([serieName, albenInSerie])=>{
+    const collapsed=state.collapsedSeries.has(serieName);
+    html+=`<div class="serie-group">
+      <div class="serie-header ${collapsed?'collapsed':''}" data-serie="${esc(serieName)}">
+        <span style="font-size:18px">🗂</span>
+        <span class="serie-name">${esc(serieName)}</span>
+        <span class="serie-count">${albenInSerie.length} ${albenInSerie.length===1?'Album':'Alben'}</span>
+        <span class="serie-toggle">▾</span>
+      </div>
+      <div class="serie-content" style="${collapsed?'display:none':''}">`;
+
+    if(state.displayMode==='grid'){
+      html+=`<div class="album-grid">`;
+      albenInSerie.forEach(a=>{ html+=albumCardHtml(a,dupIds); });
+      html+=`</div>`;
+    } else {
+      html+=listHtml(albenInSerie,dupIds,false);
+    }
+    html+=`</div></div>`;
+  });
+
+  // Alben ohne Serie
+  if(ohneSerieAlben.length){
+    if(Object.keys(serienAlben).length>0){
+      html+=`<div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;padding:4px 0 12px">Weitere Alben</div>`;
+    }
+    if(state.displayMode==='grid'){
+      html+=`<div class="album-grid">`;
+      ohneSerieAlben.forEach(a=>{ html+=albumCardHtml(a,dupIds); });
+      html+=`</div>`;
+    } else {
+      html+=listHtml(ohneSerieAlben,dupIds,true);
+    }
+  }
+
+  content.innerHTML=html;
+
+  // Events: album cards
+  content.querySelectorAll('.album-card').forEach(card=>{
+    card.addEventListener('click',()=>openDetail(card.dataset.id));
+  });
+  // Events: list items
+  content.querySelectorAll('.album-list-item').forEach(row=>{
+    row.addEventListener('click',e=>{ if(!e.target.closest('[data-stop]')) openDetail(row.dataset.id); });
+  });
+  content.querySelectorAll('.edit-btn').forEach(b=>b.addEventListener('click',()=>openForm(b.dataset.id)));
+  content.querySelectorAll('.del-btn').forEach(b=>b.addEventListener('click',()=>confirmDelete(b.dataset.id)));
+  // Events: serie headers
+  content.querySelectorAll('.serie-header').forEach(h=>{
+    h.addEventListener('click',()=>{
+      const sn=h.dataset.serie;
+      const collapsed=state.collapsedSeries.has(sn);
+      if(collapsed) state.collapsedSeries.delete(sn); else state.collapsedSeries.add(sn);
+      render();
+    });
+  });
+}
+
+function albumCardHtml(a,dupIds){
+  const isDup=dupIds.has(a.id);
+  return `<div class="album-card ${isDup?'is-dup':''}" data-id="${a.id}">
+    <div class="cover">
+      ${a.frontCover?`<img src="${a.frontCover}" alt="" loading="lazy">`:`<div class="no-cover">${vinylSvg()}</div>`}
+      <span class="medium-badge">${medShort(a)}</span>
+      ${isDup?`<span class="dup-badge">⚠ Duplikat</span>`:''}
+    </div>
+    <div class="info">
+      <div class="artist">${esc(a.kuenstler||a.komponist||a.dirigent||'—')}</div>
+      <div class="title">${esc(a.album)}</div>
+      <div class="meta"><span>${a.jahr||'—'}</span>${a.genre?`<span>${esc(a.genre)}</span>`:''}</div>
+    </div>
+  </div>`;
+}
+
+function listHtml(alben,dupIds,showHeader){
+  let html='';
+  if(showHeader) html+=`<div class="list-header"><div></div><div>Album / Titel</div><div>Künstler / Komponist</div><div>Genre</div><div>Jahr</div><div>Lager</div><div></div></div>`;
+  html+=`<div class="album-list">`;
+  alben.forEach(a=>{
+    const isDup=dupIds.has(a.id);
+    html+=`<div class="album-list-item ${isDup?'is-dup':''}" data-id="${a.id}">
+      <div class="list-thumb">${a.frontCover?`<img src="${a.frontCover}" alt="" loading="lazy">`:`<div class="no-thumb">${medBadge(a)}</div>`}</div>
+      <div>
+        <div style="font-family:'Playfair Display',serif;font-size:14px;color:var(--cream)">${esc(a.album)}${isDup?`<span class="tag tag-orange" style="margin-left:6px;font-size:10px">⚠ Duplikat</span>`:''}</div>
+        ${a.label?`<div style="font-size:11px;color:var(--muted)">${esc(a.label)}</div>`:''}
+      </div>
+      <div style="font-size:13px;color:var(--text2)">${esc(a.kuenstler||a.komponist||'—')}</div>
+      <div>${a.genre?`<span class="tag">${esc(a.genre)}</span>`:''}</div>
+      <div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--muted)">${a.jahr||'—'}</div>
+      <div style="font-family:'DM Mono',monospace;font-size:12px;color:var(--gold)">${lagerCode(a)}</div>
+      <div class="list-actions" data-stop="1">
+        <button class="btn btn-ghost btn-icon btn-sm edit-btn" data-id="${a.id}">✏️</button>
+        <button class="btn btn-ghost btn-icon btn-sm del-btn" data-id="${a.id}">🗑</button>
+      </div>
+    </div>`;
+  });
+  html+=`</div>`;
+  return html;
+}
+
+// ─── Render: Serien ───────────────────────────────────────────────────────────
+function renderSerien(){
+  const serien=getSerien();
+  const content=document.getElementById('content');
+  const entries=Object.entries(serien);
+  if(!entries.length){
+    content.innerHTML=`<div class="empty"><span class="eicon">🗂</span><p>Noch keine Serien. Beim Hinzufügen eines Albums das Feld "Serie" ausfüllen.</p></div>`;
+    return;
+  }
+  let html=`<div class="serien-overview">`;
+  entries.forEach(([serieName,alben])=>{
+    html+=`<div class="serie-card" data-serie="${esc(serieName)}">
+      <div class="serie-card-header">
+        <span style="font-size:18px">🗂</span>
+        <div class="serie-card-name">${esc(serieName)}</div>
+        <div class="serie-card-count">${alben.length} ${alben.length===1?'Album':'Alben'}</div>
+      </div>
+      <div class="serie-card-albums">
+        ${alben.map(a=>`<div class="serie-card-album">
+          ${a.serienNr?`<span class="serie-nr">${esc(a.serienNr)}</span>`:'<span class="serie-nr">—</span>'}
+          <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.album)}</span>
+          ${medBadge(a)}
+        </div>`).join('')}
+        ${alben.length>5?`<div style="font-size:11px;color:var(--muted);padding:4px 0">+${alben.length-5} weitere...</div>`:''}
+      </div>
+    </div>`;
+  });
+  html+=`</div>`;
+  content.innerHTML=html;
+  // Klick auf Serie → Sammlung filtern
+  content.querySelectorAll('.serie-card').forEach(card=>{
+    card.addEventListener('click',()=>{
+      state.suche=card.dataset.serie;
+      document.getElementById('search-input').value=card.dataset.serie;
+      setView('sammlung');
+    });
+  });
+}
+
+// ─── Render: Duplikate ────────────────────────────────────────────────────────
+function renderDuplikate(){
+  const groups=findDuplicates();
+  const content=document.getElementById('content');
+  if(!groups.length){
+    content.innerHTML=`<div class="empty"><span class="eicon">✅</span><p>Keine Duplikate gefunden.</p></div>`;
+    return;
+  }
+  let html=`<div style="margin-bottom:16px;display:flex;align-items:center;gap:12px">
+    <div style="font-family:'Playfair Display',serif;font-size:18px;color:var(--orange)">${groups.length} Duplikat-Gruppe${groups.length>1?'n':''} gefunden</div>
+    <span style="font-size:12px;color:var(--muted)">Klicke auf ein Album um es zu öffnen</span>
+  </div>`;
+  groups.forEach((g,i)=>{
+    const allAlben=[g.main,...g.matches.map(m=>m.album)];
+    html+=`<div class="dup-group">
+      <div class="dup-group-header">
+        <span style="font-size:18px">⚠️</span>
+        <span class="dup-group-title">Gruppe ${i+1}</span>
+        ${g.reasons.map(r=>`<span class="dup-reason">${r}</span>`).join('')}
+      </div>
+      <div class="dup-list">
+        ${allAlben.map(a=>`<div class="dup-item" style="cursor:pointer" data-id="${a.id}">
+          <div class="dup-item-thumb">${a.frontCover?`<img src="${a.frontCover}" alt="" loading="lazy">`:'<div style="width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:16px">🎵</div>'}</div>
+          <div>
+            <div style="font-family:'Playfair Display',serif;font-size:14px;color:var(--cream)">${esc(a.album)}</div>
+            <div style="font-size:12px;color:var(--muted)">${esc(a.kuenstler||a.komponist||'—')} · ${a.katalognummer||'Keine Kat.-Nr.'} · ${a.medium||''}</div>
+          </div>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-secondary btn-sm dup-edit-btn" data-id="${a.id}">✏️ Bearbeiten</button>
+            <button class="btn btn-danger btn-sm dup-del-btn" data-id="${a.id}">🗑 Löschen</button>
+          </div>
+        </div>`).join('')}
+      </div>
+    </div>`;
+  });
+  content.innerHTML=html;
+  content.querySelectorAll('.dup-item').forEach(el=>{
+    el.addEventListener('click',e=>{ if(!e.target.closest('.dup-edit-btn')&&!e.target.closest('.dup-del-btn')) openDetail(el.dataset.id); });
+  });
+  content.querySelectorAll('.dup-edit-btn').forEach(b=>b.addEventListener('click',()=>openForm(b.dataset.id)));
+  content.querySelectorAll('.dup-del-btn').forEach(b=>b.addEventListener('click',()=>confirmDelete(b.dataset.id)));
+}
+
+// ─── Render: Statistik ────────────────────────────────────────────────────────
+function renderStatistik(){
+  const alben=state.alben,total=alben.length;
+  const vinyl=alben.filter(a=>a.medium?.includes('Vinyl')).length;
+  const cds=alben.filter(a=>a.medium?.includes('CD')).length;
+  const mitCover=alben.filter(a=>a.frontCover).length;
+  const totalKauf=alben.reduce((s,a)=>s+(parseFloat(a.kaufpreis)||0),0);
+  const totalWert=alben.reduce((s,a)=>s+(parseFloat(a.geschaetzterWert)||0),0);
+  const pct=total>0?Math.round(mitCover/total*100):0;
+  const dupCount=findDuplicates().length;
+  const topGenres=topN(alben,'genre',8),topKomp=topN(alben,'komponist',8),topDir=topN(alben,'dirigent',8);
+  document.getElementById('content').innerHTML=`
+    <div class="stats-grid">
+      <div class="stat-card"><div class="num">${total}</div><div class="slabel">Alben gesamt</div></div>
+      <div class="stat-card"><div class="num">${vinyl}</div><div class="slabel">Vinyl</div></div>
+      <div class="stat-card"><div class="num">${cds}</div><div class="slabel">CDs</div></div>
+      <div class="stat-card"><div class="num">${mitCover}</div><div class="slabel">Mit Cover</div><div class="sub">${pct}% vollständig</div></div>
+      <div class="stat-card"><div class="num">${totalKauf.toFixed(0)} €</div><div class="slabel">Kaufwert</div></div>
+      <div class="stat-card"><div class="num">${totalWert.toFixed(0)} €</div><div class="slabel">Schätzwert</div></div>
+      ${dupCount>0?`<div class="stat-card" style="border-color:var(--orange)"><div class="num" style="color:var(--orange)">${dupCount}</div><div class="slabel" style="color:var(--orange)">Duplikat-Gruppen</div></div>`:''}
+    </div>
+    <div class="charts-row">
+      ${topGenres.length?barCard('Genres',topGenres):''}
+      ${topKomp.length?barCard('Komponisten',topKomp):''}
+      ${topDir.length?barCard('Dirigenten',topDir):''}
+    </div>`;
+}
+function topN(alben,key,n){ const m={}; alben.forEach(a=>{if(a[key]) m[a[key]]=(m[a[key]]||0)+1;}); return Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,n); }
+function barCard(title,entries){ const max=entries[0]?.[1]||1; return `<div class="card"><div class="card-header"><span class="card-title">${title}</span></div><div class="card-body"><div class="bar-chart">${entries.map(([k,n])=>`<div class="bar-row"><div class="bar-label">${esc(k)}</div><div class="bar-track"><div class="bar-fill" style="width:${n/max*100}%"></div></div><div class="bar-count">${n}</div></div>`).join('')}</div></div></div>`; }
+
+// ─── Render: Regal ────────────────────────────────────────────────────────────
+function renderRegal(){
+  const regale={};
+  state.alben.forEach(a=>{ if(!a.regal) return; if(!regale[a.regal]) regale[a.regal]={}; const f=a.fach||'—'; if(!regale[a.regal][f]) regale[a.regal][f]=[]; regale[a.regal][f].push(a); });
+  const ohneOrt=state.alben.filter(a=>!a.regal);
+  const content=document.getElementById('content');
+  let html='';
+  Object.entries(regale).forEach(([regal,faecher])=>{
+    html+=`<div class="regal-section"><div class="regal-header-bar">📚 Regal ${esc(regal)}</div>`;
+    Object.entries(faecher).forEach(([fach,items])=>{
+      html+=`<div class="regal-fach"><div class="regal-fach-title">Fach ${esc(fach)} — ${items.length} Einträge</div><div class="regal-items">`;
+      items.sort((a,b)=>(parseInt(a.position)||0)-(parseInt(b.position)||0)).forEach(a=>{ html+=`<span class="regal-item" data-id="${a.id}">${a.position?`<span style="font-family:'DM Mono',monospace;font-size:9px;color:var(--muted)">Pos.${a.position} </span>`:''}${esc(a.album||a.kuenstler)}</span>`; });
+      html+=`</div></div>`;
+    });
+    html+=`</div>`;
+  });
+  if(ohneOrt.length){ html+=`<div class="regal-section"><div class="regal-header-bar" style="color:var(--muted)">🔍 Ohne Lagerort (${ohneOrt.length})</div><div class="regal-fach"><div class="regal-items">${ohneOrt.map(a=>`<span class="regal-item" data-id="${a.id}">${esc(a.album||a.kuenstler)}</span>`).join('')}</div></div></div>`; }
+  if(!html) html='<div class="empty"><span class="eicon">📚</span><p>Noch keine Alben mit Lagerort.</p></div>';
+  content.innerHTML=html;
+  content.querySelectorAll('.regal-item[data-id]').forEach(el=>el.addEventListener('click',()=>openDetail(el.dataset.id)));
+}
+
+// ─── Render: Import/Export ────────────────────────────────────────────────────
+function renderImportExport(){
+  document.getElementById('content').innerHTML=`
+    <div style="display:flex;flex-direction:column;gap:20px;max-width:640px">
+      <div class="card">
+        <div class="card-header"><span class="card-title">💾 JSON Export</span></div>
+        <div class="card-body">
+          <p style="color:var(--text2);margin-bottom:16px">Vollständiges Backup mit allen ${state.alben.length} Alben und eingebetteten Bildern.</p>
+          <button class="btn btn-primary" id="btn-export-json">⬇️ JSON exportieren</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">📊 Excel Export (XLSX)</span></div>
+        <div class="card-body">
+          <p style="color:var(--text2);margin-bottom:12px">Exportiert alle ${state.alben.length} Alben als Excel-Tabelle (ohne Bilder). Ideal für Übersichten und weitere Bearbeitung.</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-primary" id="btn-export-xlsx">📊 Excel exportieren</button>
+            <button class="btn btn-secondary" id="btn-export-xlsx-dup">⚠️ Nur Duplikate exportieren</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">📥 Import</span></div>
+        <div class="card-body">
+          <p style="color:var(--text2);margin-bottom:16px">Importiert ein JSON-Archiv. Fügt Alben hinzu (bestehende bleiben erhalten).</p>
+          <div class="import-zone" id="import-zone">
+            <span style="font-size:32px">📂</span>
+            <p style="color:var(--muted);margin-top:8px">JSON-Datei auswählen</p>
+          </div>
+          <input type="file" id="import-file" accept=".json" style="display:none">
+        </div>
+      </div>
+    </div>`;
+  document.getElementById('btn-export-json').addEventListener('click',exportJson);
+  document.getElementById('btn-export-xlsx').addEventListener('click',()=>exportXlsx(false));
+  document.getElementById('btn-export-xlsx-dup').addEventListener('click',()=>exportXlsx(true));
+  document.getElementById('import-zone').addEventListener('click',()=>document.getElementById('import-file').click());
+  document.getElementById('import-file').addEventListener('change',importData);
+}
+
+function exportJson(){
+  const json=JSON.stringify({version:1,exportiert:today(),alben:state.alben},null,2);
+  const blob=new Blob([json],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a'); a.href=url; a.download=`vinyl-archiv-${today()}.json`; a.click();
+  URL.revokeObjectURL(url);
+  toast('JSON Export erfolgreich','success');
+}
+
+function exportXlsx(nurDuplikate){
+  const dupIds=nurDuplikate?getDupIds():new Set();
+  let alben=nurDuplikate?state.alben.filter(a=>dupIds.has(a.id)):state.alben;
+  if(!alben.length){ toast('Keine Daten zum Exportieren','warning'); return; }
+  const rows=alben.map(a=>({
+    'Medium':a.medium||'','Künstler':a.kuenstler||'','Album':a.album||'',
+    'Komponist':a.komponist||'','Dirigent':a.dirigent||'','Orchester':a.orchester||'',
+    'Solisten':a.solisten||'','Jahr':a.jahr||'','Aufnahmejahr':a.aufnahmejahr||'',
+    'Genre':a.genre||'','Label':a.label||'','Land':a.land||'',
+    'Katalognummer':a.katalognummer||'','Format':a.format||'','Zustand':a.zustand||'',
+    'Kaufdatum':a.kaufdatum||'','Kaufpreis':a.kaufpreis||'','Schätzwert':a.geschaetzterWert||'',
+    'Serie':a.serie||'','Serie Nr.':a.serienNr||'','Box':a.box||'','Disk Nr.':a.diskNr||'',
+    'Matrixnummer':a.matrixnummer||'','Erstpressung':a.erstpressung?'Ja':'Nein',
+    'Regal':a.regal||'','Fach':a.fach||'','Position':a.position||'',
+    'Lagerort-Code':lagerCode(a)==='—'?'':lagerCode(a),
+    'Bewertung':a.bewertung||'','Zuletzt gehört':a.zuletzt_gehoert||'',
+    'Digitalisiert':a.digitalisiert?'Ja':'Nein','Dateiformat':a.dateiformat||'',
+    'Bemerkung':a.bemerkung||'','Erstellt':a.erstellt||'','Geändert':a.geaendert||''
+  }));
+  const ws=XLSX.utils.json_to_sheet(rows);
+  // Spaltenbreiten
+  const cols=Object.keys(rows[0]||{});
+  ws['!cols']=cols.map(k=>({wch:Math.max(k.length,rows.reduce((m,r)=>Math.max(m,String(r[k]||'').length),0)+2)}));
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,nurDuplikate?'Duplikate':'Sammlung');
+  const fname=nurDuplikate?`vinyl-duplikate-${today()}.xlsx`:`vinyl-archiv-${today()}.xlsx`;
+  XLSX.writeFile(wb,fname);
+  toast(`Excel Export: ${alben.length} Einträge`,'success');
+}
+
+function importData(e){
+  const f=e.target.files[0]; if(!f) return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    try{
+      const data=JSON.parse(ev.target.result);
+      const imported=data.alben||data;
+      if(Array.isArray(imported)){
+        imported.forEach(a=>{ if(!a.id) a.id=genId(); });
+        state.alben=[...state.alben,...imported];
+        saveData(); updateSidebarStats(); render();
+        toast(`${imported.length} Alben importiert`,'success');
+      }
+    }catch{ toast('Import fehlgeschlagen','error'); }
+    e.target.value='';
+  };
+  reader.readAsText(f);
+}
+
+// ─── Main render ──────────────────────────────────────────────────────────────
+function render(){
+  updateSidebarStats();
+  if(state.view==='sammlung') renderSammlung();
+  else if(state.view==='serien') renderSerien();
+  else if(state.view==='duplikate') renderDuplikate();
+  else if(state.view==='statistik') renderStatistik();
+  else if(state.view==='regal') renderRegal();
+  else if(state.view==='importexport') renderImportExport();
+}
+
+// ─── Detail ───────────────────────────────────────────────────────────────────
+function openDetail(id){
+  const a=state.alben.find(x=>x.id===id); if(!a) return;
+  const code=lagerCode(a);
+  const stars=a.bewertung?Array.from({length:10},(_,i)=>`<span class="star ${i<parseInt(a.bewertung)?'on':''}">★</span>`).join(''):'';
+  const overlay=document.createElement('div');
+  overlay.className='modal-overlay';
+  overlay.innerHTML=`<div class="modal" style="max-width:900px">
+    <div class="modal-header">
+      <h2>Album Details</h2>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-secondary btn-sm" id="detail-edit">✏️ Bearbeiten</button>
+        <button class="btn btn-danger btn-sm" id="detail-del">🗑 Löschen</button>
+        <button class="btn btn-ghost btn-icon" id="detail-close">✕</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="detail-grid-layout">
+        <div>
+          <div class="detail-cover-wrap">${a.frontCover?`<img src="${a.frontCover}" alt="Front">`:`<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:var(--groove),var(--surface3)">${vinylSvg()}</div>`}</div>
+          ${a.backCover?`<div class="detail-cover-wrap" style="margin-top:12px"><img src="${a.backCover}" alt="Back"></div>`:''}
+        </div>
+        <div class="detail-info">
+          <div>
+            <div class="detail-artist">${esc(a.kuenstler||a.dirigent||a.orchester||'—')}</div>
+            <div class="detail-title">${esc(a.album)}</div>
+            ${a.komponist?`<div class="klassik-composer">${esc(a.komponist)}</div>`:''}
+            <div class="tags-row" style="margin-top:8px">
+              ${medBadge(a)}
+              ${a.genre?`<span class="tag">${esc(a.genre)}</span>`:''}
+              ${a.serie?`<span class="tag tag-orange">🗂 ${esc(a.serie)}${a.serienNr?' #'+a.serienNr:''}</span>`:''}
+              ${a.erstpressung?`<span class="tag tag-gold">⭐ Erstpressung</span>`:''}
+              ${a.digitalisiert?`<span class="tag tag-green">✓ Digitalisiert</span>`:''}
+            </div>
+          </div>
+          <div class="detail-fields">
+            ${a.dirigent?df('Dirigent',a.dirigent):''}${a.orchester?df('Orchester',a.orchester):''}
+            ${a.label?df('Label',a.label):''}${a.katalognummer?df('Kat.-Nr.',a.katalognummer):''}
+            ${a.jahr?df('Jahr',a.jahr):''}${a.aufnahmejahr?df('Aufnahme',a.aufnahmejahr):''}
+            ${a.land?df('Land',a.land):''}${a.zustand?df('Zustand',a.zustand):''}
+            ${a.kaufpreis?df('Kaufpreis',a.kaufpreis+' €'):''}${a.geschaetzterWert?df('Schätzwert',a.geschaetzterWert+' €'):''}
+            ${a.matrixnummer?df('Matrix',a.matrixnummer):''}
+            ${a.solisten?`<div class="dfield" style="grid-column:1/-1"><div class="dl">Solisten</div><div class="dv">${esc(a.solisten)}</div></div>`:''}
+          </div>
+          ${code!=='—'?`<div><div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px">Lagerort</div><span class="lager-code">${code}</span></div>`:''}
+          ${stars?`<div><div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px">Bewertung</div><div class="rating-wrap">${stars}</div></div>`:''}
+          ${a.bemerkung?`<div class="dfield"><div class="dl">Bemerkung</div><div class="dv" style="white-space:pre-wrap">${esc(a.bemerkung)}</div></div>`:''}
+        </div>
+      </div>
+    </div>
+  </div>`;
+  document.body.appendChild(overlay);
+  overlay.addEventListener('click',e=>{ if(e.target===overlay) overlay.remove(); });
+  overlay.querySelector('#detail-close').addEventListener('click',()=>overlay.remove());
+  overlay.querySelector('#detail-edit').addEventListener('click',()=>{ overlay.remove(); openForm(id); });
+  overlay.querySelector('#detail-del').addEventListener('click',()=>{ overlay.remove(); confirmDelete(id); });
+}
+function df(l,v){ return `<div class="dfield"><div class="dl">${l}</div><div class="dv">${esc(v)}</div></div>`; }
+
+// ─── Confirm delete ───────────────────────────────────────────────────────────
+function confirmDelete(id){
+  const a=state.alben.find(x=>x.id===id); if(!a) return;
+  const overlay=document.createElement('div');
+  overlay.className='modal-overlay';
+  overlay.innerHTML=`<div class="confirm-box"><h3>Album löschen?</h3><p>"${esc(a.album)}" wird dauerhaft entfernt.</p><div class="confirm-actions"><button class="btn btn-secondary" id="conf-cancel">Abbrechen</button><button class="btn btn-danger" id="conf-ok">Löschen</button></div></div>`;
+  document.body.appendChild(overlay);
+  overlay.querySelector('#conf-cancel').addEventListener('click',()=>overlay.remove());
+  overlay.querySelector('#conf-ok').addEventListener('click',()=>{
+    state.alben=state.alben.filter(x=>x.id!==id);
+    saveData(); render(); overlay.remove();
+    toast(`"${a.album}" gelöscht`,'success');
+  });
+}
+
+// ─── Duplikat-Warnung beim Speichern ─────────────────────────────────────────
+function checkDuplicatesForSave(newAlbum, onConfirm){
+  const others=state.alben.filter(a=>a.id!==newAlbum.id);
+  const matches=[];
+  others.forEach(a=>{
+    const reasons=[];
+    const aTitle=norm(newAlbum.album), bTitle=norm(a.album);
+    const aArt=norm(newAlbum.kuenstler)||norm(newAlbum.komponist), bArt=norm(a.kuenstler)||norm(a.komponist);
+    if(aTitle&&bTitle&&aTitle===bTitle&&aArt&&bArt&&aArt===bArt) reasons.push('Gleicher Titel & Künstler');
+    const aCat=norm(newAlbum.katalognummer), bCat=norm(a.katalognummer);
+    if(aCat&&bCat&&aCat===bCat) reasons.push('Gleiche Katalognummer');
+    if(reasons.length) matches.push({album:a,reasons});
+  });
+  if(!matches.length){ onConfirm(); return; }
+
+  const overlay=document.createElement('div');
+  overlay.className='modal-overlay';
+  overlay.style.zIndex='200';
+  overlay.innerHTML=`<div class="dup-warn-box">
+    <h3>⚠️ Mögliches Duplikat erkannt</h3>
+    <p style="font-size:13px;color:var(--text2)">"${esc(newAlbum.album)}" stimmt mit ${matches.length} vorhandenem Eintrag überein:</p>
+    <div class="dup-warn-matches">
+      ${matches.map(m=>`<div class="dup-match-row">
+        <div class="dmr-title">${esc(m.album.album)} <span style="font-size:12px;color:var(--muted)">· ${esc(m.album.kuenstler||m.album.komponist||'—')}</span></div>
+        <div class="dmr-reason">${m.reasons.join(' · ')}</div>
+      </div>`).join('')}
+    </div>
+    <p style="font-size:12px;color:var(--muted)">Ist dieses Album extra (z.B. andere Pressung) oder wurde es versehentlich doppelt eingegeben?</p>
+    <div class="dup-warn-actions">
+      <button class="btn btn-secondary" id="dup-cancel">Abbrechen</button>
+      <button class="btn btn-warning" id="dup-extra">✓ Extra speichern</button>
+      <button class="btn btn-primary" id="dup-save">Trotzdem speichern</button>
+    </div>
+  </div>`;
+  document.body.appendChild(overlay);
+  overlay.querySelector('#dup-cancel').addEventListener('click',()=>overlay.remove());
+  overlay.querySelector('#dup-extra').addEventListener('click',()=>{ overlay.remove(); onConfirm(); toast('Als Extra gespeichert','success'); });
+  overlay.querySelector('#dup-save').addEventListener('click',()=>{ overlay.remove(); onConfirm(); });
+}
+
+// ─── Album Form ───────────────────────────────────────────────────────────────
+function openForm(id){
+  const tpl=document.getElementById('tpl-form');
+  const node=tpl.content.cloneNode(true);
+  document.body.appendChild(node);
+  const overlay=document.getElementById('form-overlay');
+  const album=id?state.alben.find(a=>a.id===id):null;
+  state.editId=id||null;
+  state.formFrontCover=album?.frontCover||null;
+  state.formBackCover=album?.backCover||null;
+  document.getElementById('form-title').textContent=album?'Album bearbeiten':'Neues Album';
+  if(album){
+    sv('f-medium',album.medium);sv('f-kuenstler',album.kuenstler);sv('f-album',album.album);
+    sv('f-genre',album.genre);sv('f-jahr',album.jahr);sv('f-label',album.label);
+    sv('f-land',album.land);sv('f-katalog',album.katalognummer);sv('f-format',album.format);
+    sv('f-bemerkung',album.bemerkung);sv('f-komponist',album.komponist);sv('f-dirigent',album.dirigent);
+    sv('f-orchester',album.orchester);sv('f-solisten',album.solisten);sv('f-aufnahmejahr',album.aufnahmejahr);
+    sv('f-zustand',album.zustand);sv('f-kaufdatum',album.kaufdatum);sv('f-kaufpreis',album.kaufpreis);
+    sv('f-wert',album.geschaetzterWert);sv('f-serie',album.serie);sv('f-serienNr',album.serienNr);
+    sv('f-box',album.box);sv('f-diskNr',album.diskNr);sv('f-matrix',album.matrixnummer);
+    document.getElementById('f-erstpressung').checked=!!album.erstpressung;
+    sv('f-regal',album.regal);sv('f-fach',album.fach);sv('f-position',album.position);
+    sv('f-gehoert',album.zuletzt_gehoert);sv('f-bewertung',album.bewertung);
+    document.getElementById('f-digitalisiert').checked=!!album.digitalisiert;
+    sv('f-dateiformat',album.dateiformat);
+  }
+  updateLagerPreview();
+  updateCoverPreview('front',state.formFrontCover);
+  updateCoverPreview('back',state.formBackCover);
+  // Tabs
+  document.getElementById('form-tabs').addEventListener('click',e=>{
+    const tab=e.target.closest('.tab'); if(!tab) return;
+    document.querySelectorAll('#form-tabs .tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    document.querySelectorAll('.tab-panel').forEach(p=>p.classList.add('hidden'));
+    document.getElementById('tab-'+tab.dataset.tab).classList.remove('hidden');
+  });
+  ['f-regal','f-fach','f-position'].forEach(id=>document.getElementById(id)?.addEventListener('input',updateLagerPreview));
+  // Cover
+  document.getElementById('front-upload').addEventListener('click',e=>{ if(e.target.closest('#front-remove')) return; document.getElementById('front-file').click(); });
+  document.getElementById('back-upload').addEventListener('click',e=>{ if(e.target.closest('#back-remove')) return; document.getElementById('back-file').click(); });
+  document.getElementById('front-file').addEventListener('change',async e=>{ const f=e.target.files[0]; if(!f) return; state.formFrontCover=await fileToBase64(f); updateCoverPreview('front',state.formFrontCover); });
+  document.getElementById('back-file').addEventListener('change',async e=>{ const f=e.target.files[0]; if(!f) return; state.formBackCover=await fileToBase64(f); updateCoverPreview('back',state.formBackCover); });
+  document.getElementById('front-remove').addEventListener('click',e=>{ e.stopPropagation(); state.formFrontCover=null; updateCoverPreview('front',null); });
+  document.getElementById('back-remove').addEventListener('click',e=>{ e.stopPropagation(); state.formBackCover=null; updateCoverPreview('back',null); });
+  const close=()=>overlay.remove();
+  document.getElementById('form-close').addEventListener('click',close);
+  document.getElementById('form-cancel').addEventListener('click',close);
+  overlay.addEventListener('click',e=>{ if(e.target===overlay) close(); });
+  document.getElementById('form-save').addEventListener('click',()=>{
+    const albumTitle=document.getElementById('f-album').value.trim();
+    const kuenstler=document.getElementById('f-kuenstler').value.trim();
+    const komponist=document.getElementById('f-komponist').value.trim();
+    if(!albumTitle&&!kuenstler&&!komponist){ toast('Bitte Titel oder Künstler eingeben','error'); return; }
+    const newAlbum={
+      id:state.editId||genId(),
+      medium:document.getElementById('f-medium').value,
+      kuenstler,album:albumTitle,komponist,
+      dirigent:document.getElementById('f-dirigent').value,
+      orchester:document.getElementById('f-orchester').value,
+      solisten:document.getElementById('f-solisten').value,
+      jahr:document.getElementById('f-jahr').value,
+      aufnahmejahr:document.getElementById('f-aufnahmejahr').value,
+      genre:document.getElementById('f-genre').value,
+      label:document.getElementById('f-label').value,
+      land:document.getElementById('f-land').value,
+      katalognummer:document.getElementById('f-katalog').value,
+      format:document.getElementById('f-format').value,
+      zustand:document.getElementById('f-zustand').value,
+      kaufdatum:document.getElementById('f-kaufdatum').value,
+      kaufpreis:document.getElementById('f-kaufpreis').value,
+      geschaetzterWert:document.getElementById('f-wert').value,
+      serie:document.getElementById('f-serie').value,
+      serienNr:document.getElementById('f-serienNr').value,
+      box:document.getElementById('f-box').value,
+      diskNr:document.getElementById('f-diskNr').value,
+      matrixnummer:document.getElementById('f-matrix').value,
+      erstpressung:document.getElementById('f-erstpressung').checked,
+      regal:document.getElementById('f-regal').value,
+      fach:document.getElementById('f-fach').value,
+      position:document.getElementById('f-position').value,
+      bemerkung:document.getElementById('f-bemerkung').value,
+      frontCover:state.formFrontCover,backCover:state.formBackCover,
+      bewertung:document.getElementById('f-bewertung').value,
+      zuletzt_gehoert:document.getElementById('f-gehoert').value,
+      digitalisiert:document.getElementById('f-digitalisiert').checked,
+      dateiformat:document.getElementById('f-dateiformat').value,
+      erstellt:album?.erstellt||today(),geaendert:today(),
+    };
+    overlay.remove();
+    checkDuplicatesForSave(newAlbum,()=>{
+      if(state.editId) state.alben=state.alben.map(a=>a.id===state.editId?newAlbum:a);
+      else state.alben.push(newAlbum);
+      saveData(); render();
+      toast(`"${newAlbum.album}" gespeichert`,'success');
+    });
+  });
+}
+
+function sv(id,val){ const el=document.getElementById(id); if(el&&val!=null) el.value=val; }
+function updateLagerPreview(){ const r=document.getElementById('f-regal')?.value,f=document.getElementById('f-fach')?.value,p=document.getElementById('f-position')?.value; const code=[r,f,p].filter(Boolean).join('-')||'—'; const pr=document.getElementById('lager-preview'); if(pr) pr.textContent=code; }
+function updateCoverPreview(side,src){
+  const upload=document.getElementById(side+'-upload'); if(!upload) return;
+  if(src){ upload.classList.add('has-image'); let img=upload.querySelector('img'); if(!img){img=document.createElement('img');upload.insertBefore(img,upload.firstChild);} img.src=src; upload.querySelector('.cover-placeholder').style.display='none'; }
+  else{ upload.classList.remove('has-image'); const img=upload.querySelector('img'); if(img) img.remove(); upload.querySelector('.cover-placeholder').style.display=''; }
+}
+function fileToBase64(file){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=e=>res(e.target.result); r.onerror=rej; r.readAsDataURL(file); }); }
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+loadData();
+updateSidebarStats();
+document.querySelectorAll('.nav-item').forEach(n=>n.addEventListener('click',()=>setView(n.dataset.view)));
+document.getElementById('search-input').addEventListener('input',e=>{ state.suche=e.target.value; render(); });
+document.getElementById('btn-grid').addEventListener('click',()=>{ state.displayMode='grid'; document.getElementById('btn-grid').classList.add('active'); document.getElementById('btn-list').classList.remove('active'); render(); });
+document.getElementById('btn-list').addEventListener('click',()=>{ state.displayMode='list'; document.getElementById('btn-list').classList.add('active'); document.getElementById('btn-grid').classList.remove('active'); render(); });
+document.getElementById('btn-add').addEventListener('click',()=>{
+  try{ openSmartCapture(false); }catch(e){ console.error('SmartCapture error:',e); openForm(null); }
+});
+document.getElementById('btn-mass').addEventListener('click',()=>{
+  try{ openSmartCapture(true); }catch(e){ console.error('SmartCapture error:',e); openForm(null); }
+});
+render();
+let scState = {
+  step: 1, // 1=search, 2=results, 3=confirm
+  results: [],
+  selectedResult: null,
+  prefill: {},
+  massMode: false,
+  massCount: 0,
+  frontCover: null,
+  backCover: null,
+  activeCamSide: null,
+};
+
+function openSmartCapture(massMode = false) {
+  scState = { step:1, results:[], selectedResult:null, prefill:{}, massMode, massCount:0, frontCover:null, backCover:null, activeCamSide:null };
+  renderSmartCapture();
+}
+
+function renderSmartCapture() {
+  document.getElementById('sc-overlay')?.remove();
+  const overlay = document.createElement('div');
+  overlay.className = 'sc-overlay';
+  overlay.id = 'sc-overlay';
+
+  const steps = [
+    { n:1, label:'Suche' },
+    { n:2, label:'Ergebnisse' },
+    { n:3, label:'Bestätigen' },
+  ];
+
+  overlay.innerHTML = `
+    <div class="sc-modal">
+      <div class="sc-header">
+        <h2>🎵 ${scState.massMode ? 'Massen-Erfassung' : 'Neue Platte erfassen'}</h2>
+        <div style="display:flex;align-items:center;gap:10px">
+          ${scState.massMode ? `<div class="mass-counter">✓ ${scState.massCount} erfasst</div>` : ''}
+          <button class="btn btn-ghost btn-icon" id="sc-close">✕</button>
+        </div>
+      </div>
+      <div class="sc-body" id="sc-body">
+        <div class="sc-steps">
+          ${steps.map(s => `<div class="sc-step ${scState.step===s.n?'active':scState.step>s.n?'done':''}">
+            <div class="sc-step-dot">${scState.step>s.n?'✓':s.n}</div>
+            <div class="sc-step-label">${s.label}</div>
+          </div>`).join('')}
+        </div>
+        <div id="sc-step-content"></div>
+      </div>
+      <div class="sc-footer" id="sc-footer"></div>
+    </div>`;
+
+  document.body.appendChild(overlay);
+  overlay.querySelector('#sc-close').addEventListener('click', () => { stopBarcodeScanner(); stopCamera(); overlay.remove(); });
+
+  renderScStep();
+}
+
+function renderScStep() {
+  const body = document.getElementById('sc-step-content');
+  const footer = document.getElementById('sc-footer');
+  if (!body) return;
+
+  if (scState.step === 1) renderScStep1(body, footer);
+  else if (scState.step === 2) renderScStep2(body, footer);
+  else if (scState.step === 3) renderScStep3(body, footer);
+}
+
+// STEP 1: Search / Barcode
+function renderScStep1(body, footer) {
+  body.innerHTML = `
+    <div class="sc-search-box">
+      <div class="sc-search-row">
+        <input type="text" id="sc-query" placeholder="Katalognummer, Barcode, Albumtitel, Künstler..." style="font-size:15px">
+        <button class="btn btn-primary" id="sc-search-btn">🔍 Suchen</button>
+      </div>
+      <div class="sc-search-hint">
+        <span>💡 z.B. Katalognummer: <strong>2530 516</strong></span>
+        <span>oder Titel + Künstler</span>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;align-items:center">
+      <button class="btn btn-secondary" id="sc-cam-barcode">📷 Barcode-Foto aufnehmen</button>
+      <button class="btn btn-secondary" id="sc-manual-btn">✏️ Manuell erfassen</button>
+    </div>
+    <div id="sc-barcode-status" style="display:none;padding:10px 14px;border-radius:var(--radius);font-size:13px;margin-bottom:12px"></div>
+    <input type="file" id="sc-barcode-file" accept="image/*" capture="environment" style="display:none">`;
+
+  footer.innerHTML = '<div style="font-size:12px;color:var(--muted)">Durchsucht Discogs &amp; MusicBrainz</div><div></div>';
+
+  const doSearch = async () => {
+    const q = document.getElementById('sc-query')?.value?.trim();
+    if (!q) { toast('Bitte Suchbegriff eingeben', 'warning'); return; }
+    await runSearch(q);
+  };
+
+  document.getElementById('sc-search-btn').addEventListener('click', doSearch);
+  document.getElementById('sc-query').addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+
+  // Barcode: take photo with camera app, try BarcodeDetector on image
+  document.getElementById('sc-cam-barcode').addEventListener('click', () => {
+    document.getElementById('sc-barcode-file').click();
+  });
+
+  document.getElementById('sc-barcode-file').addEventListener('change', async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    const statusEl = document.getElementById('sc-barcode-status');
+    statusEl.style.display = 'block';
+    statusEl.style.background = 'var(--surface2)';
+    statusEl.style.color = 'var(--muted)';
+    statusEl.style.border = '1px solid var(--border)';
+    statusEl.textContent = '🔍 Analysiere Barcode...';
+
+    if ('BarcodeDetector' in window) {
+      try {
+        // Use HTMLImageElement instead of createImageBitmap — works on Samsung Internet
+        const url = URL.createObjectURL(f);
+        const imgEl = new Image();
+        await new Promise((res, rej) => {
+          imgEl.onload = res;
+          imgEl.onerror = rej;
+          imgEl.src = url;
+        });
+        const det = new BarcodeDetector({ formats: ['ean_13','ean_8','upc_a','upc_e','code_128','code_39','qr_code'] });
+        const barcodes = await det.detect(imgEl);
+        URL.revokeObjectURL(url);
+        if (barcodes.length > 0) {
+          const barcode = barcodes[0].rawValue;
+          document.getElementById('sc-query').value = barcode;
+          statusEl.style.color = 'var(--green)';
+          statusEl.style.borderColor = 'var(--green)';
+          statusEl.textContent = '✓ Barcode erkannt: ' + barcode + ' — Suche läuft...';
+          toast('Barcode erkannt: ' + barcode, 'success');
+          e.target.value = '';
+          await runSearch(barcode);
+          return;
+        } else {
+          statusEl.style.color = 'var(--orange)';
+          statusEl.style.borderColor = 'var(--orange)';
+          statusEl.textContent = '⚠️ Kein Barcode erkannt — Nummer manuell eintippen oder Foto erneut aufnehmen.';
+        }
+      } catch(err) {
+        // Fallback: show photo so user can read the number
+        const url = URL.createObjectURL(f);
+        statusEl.style.display = 'none';
+        const existing = body.querySelector('.barcode-photo-preview');
+        if (existing) existing.remove();
+        const wrap = document.createElement('div');
+        wrap.className = 'barcode-photo-preview';
+        wrap.style.cssText = 'margin-bottom:12px';
+        wrap.innerHTML = '<div style="font-size:12px;color:var(--muted);margin-bottom:6px">📷 Barcode-Foto — Nummer oben eintippen:</div>'
+          + '<img src="' + url + '" style="width:100%;border-radius:var(--radius-lg);max-height:160px;object-fit:contain;background:#000">';
+        body.insertBefore(wrap, body.querySelector('.sc-search-box').nextSibling);
+      }
+    } else {
+      // No BarcodeDetector — show photo for manual reading
+      const url = URL.createObjectURL(f);
+      statusEl.style.display = 'none';
+      const existing = body.querySelector('.barcode-photo-preview');
+      if (existing) existing.remove();
+      const wrap = document.createElement('div');
+      wrap.className = 'barcode-photo-preview';
+      wrap.style.cssText = 'margin-bottom:12px';
+      wrap.innerHTML = '<div style="font-size:12px;color:var(--muted);margin-bottom:6px">📷 Barcode-Foto — Nummer oben eintippen:</div>'
+        + '<img src="' + url + '" style="width:100%;border-radius:var(--radius-lg);max-height:160px;object-fit:contain;background:#000">';
+      body.insertBefore(wrap, body.querySelector('.sc-search-box').nextSibling);
+    }
+    e.target.value = '';
+  });
+
+  document.getElementById('sc-manual-btn').addEventListener('click', () => {
+    document.getElementById('sc-overlay').remove();
+    openForm(null);
+  });
+}
+
+
+// STEP 2: Results
+function renderScStep2(body, footer) {
+  const discogs = scState.results.filter(r => r.source === 'discogs');
+  const mb = scState.results.filter(r => r.source === 'musicbrainz');
+  let activeSource = discogs.length ? 'discogs' : 'musicbrainz';
+
+  const renderList = (source) => {
+    const items = source === 'discogs' ? discogs : mb;
+    if (!items.length) return `<div class="sc-empty"><span class="eicon">🔍</span>Keine Ergebnisse von ${source === 'discogs' ? 'Discogs' : 'MusicBrainz'}</div>`;
+    return `<div class="sc-results">${items.map((r, i) => `
+      <div class="sc-result-item ${scState.selectedResult?.id===r.id&&scState.selectedResult?.source===r.source?'selected':''}" data-idx="${scState.results.indexOf(r)}">
+        ${r.thumb ? `<img class="sc-result-cover" src="${r.thumb}" alt="" onerror="this.style.display='none'">` : `<div class="sc-result-cover" style="display:flex;align-items:center;justify-content:center;font-size:20px">🎵</div>`}
+        <div class="sc-result-info">
+          <div class="title">${esc(r.album || r.title)}</div>
+          <div class="sub">${esc(r.artist)}</div>
+          <div class="meta">
+            ${r.year ? `<span>📅 ${r.year}</span>` : ''}
+            ${r.label ? `<span>🏷 ${esc(r.label)}</span>` : ''}
+            ${r.katalognummer ? `<span>🔢 ${esc(r.katalognummer)}</span>` : ''}
+            ${r.land ? `<span>🌍 ${r.land}</span>` : ''}
+            ${r.format ? `<span>💿 ${esc(r.format)}</span>` : ''}
+          </div>
+        </div>
+        <span class="sc-source-badge ${r.source}">${r.source === 'discogs' ? 'Discogs' : 'MB'}</span>
+      </div>`).join('')}</div>`;
+  };
+
+  body.innerHTML = `
+    <div class="sc-source-tabs">
+      <div class="sc-src-tab ${activeSource==='discogs'?'active':''}" id="src-tab-discogs">
+        🟠 Discogs <span class="src-count">${discogs.length}</span>
+      </div>
+      <div class="sc-src-tab ${activeSource==='musicbrainz'?'active':''}" id="src-tab-mb">
+        🟣 MusicBrainz <span class="src-count">${mb.length}</span>
+      </div>
+    </div>
+    <div id="sc-result-list">${renderList(activeSource)}</div>`;
+
+  footer.innerHTML = `
+    <button class="btn btn-secondary" id="sc-back-1">← Zurück</button>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-secondary" id="sc-skip-to-form">✏️ Ohne Daten manuell</button>
+      <button class="btn btn-primary" id="sc-confirm-result" ${scState.selectedResult?'':'disabled'}>Weiter →</button>
+    </div>`;
+
+  // Source tabs
+  document.getElementById('src-tab-discogs').addEventListener('click', () => {
+    activeSource = 'discogs';
+    document.getElementById('src-tab-discogs').classList.add('active');
+    document.getElementById('src-tab-mb').classList.remove('active');
+    document.getElementById('sc-result-list').innerHTML = renderList('discogs');
+    bindResultClicks();
+  });
+  document.getElementById('src-tab-mb').addEventListener('click', () => {
+    activeSource = 'musicbrainz';
+    document.getElementById('src-tab-mb').classList.add('active');
+    document.getElementById('src-tab-discogs').classList.remove('active');
+    document.getElementById('sc-result-list').innerHTML = renderList('musicbrainz');
+    bindResultClicks();
+  });
+
+  const bindResultClicks = () => {
+    document.querySelectorAll('.sc-result-item').forEach(el => {
+      el.addEventListener('click', () => {
+        scState.selectedResult = scState.results[parseInt(el.dataset.idx)];
+        document.querySelectorAll('.sc-result-item').forEach(x => x.classList.remove('selected'));
+        el.classList.add('selected');
+        document.getElementById('sc-confirm-result').removeAttribute('disabled');
+      });
+    });
+  };
+  bindResultClicks();
+
+  document.getElementById('sc-back-1').addEventListener('click', () => { scState.step=1; renderSmartCapture(); });
+  document.getElementById('sc-skip-to-form').addEventListener('click', () => { stopBarcodeScanner(); document.getElementById('sc-overlay').remove(); openForm(null); });
+  document.getElementById('sc-confirm-result').addEventListener('click', async () => {
+    if (!scState.selectedResult) return;
+    scState.prefill = resultToAlbum(scState.selectedResult);
+    scState.step = 3;
+    renderSmartCapture();
+  });
+}
+
+// STEP 3: Confirm & Cover
+function renderScStep3(body, footer) {
+  const p = scState.prefill;
+
+  const fields = [
+    ['Medium', p.medium], ['Künstler', p.kuenstler], ['Album', p.album],
+    ['Jahr', p.jahr], ['Label', p.label], ['Katalognummer', p.katalognummer],
+    ['Land', p.land], ['Genre', p.genre], ['Format', p.format],
+  ].filter(([,v]) => v);
+
+  body.innerHTML = `
+    <div style="margin-bottom:20px">
+      <div style="font-family:'Playfair Display',serif;font-size:16px;color:var(--cream);margin-bottom:4px">Gefundene Daten prüfen</div>
+      <div style="font-size:12px;color:var(--muted)">Diese Daten werden ins Formular übernommen. Du kannst danach noch alles bearbeiten.</div>
+    </div>
+    <div class="sc-preview" style="margin-bottom:20px">
+      <div class="sc-preview-header">Aus ${scState.selectedResult?.source==='discogs'?'Discogs':'MusicBrainz'} importiert</div>
+      <div class="sc-preview-grid">
+        ${fields.map(([l,v]) => `<div class="sc-preview-field"><div class="pfl">${l}</div><div class="pfv">${esc(v)}</div></div>`).join('')}
+      </div>
+    </div>
+    <div style="font-family:'Playfair Display',serif;font-size:15px;color:var(--cream);margin-bottom:12px">📸 Cover aufnehmen (optional)</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+      <div>
+        <div style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px">Front Cover</div>
+        <div id="sc-front-preview" style="width:100%;aspect-ratio:1;background:var(--surface2);border:2px dashed var(--border2);border-radius:var(--radius-lg);display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:6px">
+          ${scState.frontCover ? `<img src="${scState.frontCover}" style="width:100%;height:100%;object-fit:cover">` : (p.coverUrl ? `<img src="${p.coverUrl}" id="sc-front-web-img" style="width:100%;height:100%;object-fit:cover" onerror="this.parentElement.innerHTML='<span style=\'font-size:32px;opacity:.3\'>🖼</span>'">` : '<span style="font-size:32px;opacity:.3">🖼</span>')}
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-secondary btn-sm" id="sc-cam-front" style="flex:1">📷 Foto</button>
+          <button class="btn btn-secondary btn-sm" id="sc-file-front" style="flex:1">📁 Datei</button>
+          ${scState.frontCover ? `<button class="btn btn-ghost btn-sm" id="sc-clear-front">✕</button>` : ''}
+        </div>
+        <input type="file" id="sc-front-file" accept="image/*" style="display:none">
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px">Back Cover</div>
+        <div id="sc-back-preview" style="width:100%;aspect-ratio:1;background:var(--surface2);border:2px dashed var(--border2);border-radius:var(--radius-lg);display:flex;align-items:center;justify-content:center;overflow:hidden;margin-bottom:6px">
+          ${scState.backCover ? `<img src="${scState.backCover}" style="width:100%;height:100%;object-fit:cover">` : '<span style="font-size:32px;opacity:.3">🖼</span>'}
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-secondary btn-sm" id="sc-cam-back" style="flex:1">📷 Foto</button>
+          <button class="btn btn-secondary btn-sm" id="sc-file-back" style="flex:1">📁 Datei</button>
+          ${scState.backCover ? `<button class="btn btn-ghost btn-sm" id="sc-clear-back">✕</button>` : ''}
+        </div>
+        <input type="file" id="sc-back-file" accept="image/*" style="display:none">
+      </div>
+    </div>
+    <div id="sc-cam-area" style="display:none">
+      <div class="cam-wrap"><video id="sc-cam-video" autoplay playsinline muted></video></div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-primary" id="sc-snap">📸 Aufnehmen</button>
+        <button class="btn btn-secondary" id="sc-cam-cancel">Abbrechen</button>
+      </div>
+    </div>`;
+
+  footer.innerHTML = `
+    <button class="btn btn-secondary" id="sc-back-2">← Zurück</button>
+    <div style="display:flex;gap:8px">
+      ${scState.massMode ? `<button class="btn btn-secondary" id="sc-save-next">💾 Speichern + Nächste</button>` : ''}
+      <button class="btn btn-primary" id="sc-open-form">📋 Ins Formular →</button>
+    </div>`;
+
+  // Cover from web already shown — capture if user clicks photo
+  const startCoverCam = async (side) => {
+    scState.activeCamSide = side;
+    const area = document.getElementById('sc-cam-area');
+    area.style.display = 'block';
+    const video = document.getElementById('sc-cam-video');
+    const ok = await startCamera(video);
+    if (!ok) { area.style.display='none'; toast('Kamera nicht verfügbar','error'); }
+  };
+
+  const openNativeCam = (side) => {
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = 'image/*';
+    inp.capture = 'environment';
+    inp.style.display = 'none';
+    document.body.appendChild(inp);
+    inp.addEventListener('change', async (e) => {
+      const f = e.target.files[0];
+      inp.remove();
+      if (!f) return;
+      const b64 = await fileToBase64(f);
+      if (side === 'front') scState.frontCover = b64;
+      else scState.backCover = b64;
+      const prev = document.getElementById('sc-' + side + '-preview');
+      if (prev) prev.innerHTML = '<img src="' + b64 + '" style="width:100%;height:100%;object-fit:cover">';
+    });
+    inp.click();
+  };
+
+  const canUseCamera = window.isSecureContext || location.protocol === 'https:' || location.hostname === 'localhost';
+
+  document.getElementById('sc-cam-front').addEventListener('click', () => {
+    if (canUseCamera && navigator.mediaDevices) startCoverCam('front');
+    else openNativeCam('front');
+  });
+  document.getElementById('sc-cam-back').addEventListener('click', () => {
+    if (canUseCamera && navigator.mediaDevices) startCoverCam('back');
+    else openNativeCam('back');
+  });
+  document.getElementById('sc-cam-cancel').addEventListener('click', () => { stopCamera(); document.getElementById('sc-cam-area').style.display='none'; });
+  document.getElementById('sc-snap').addEventListener('click', () => {
+    const video = document.getElementById('sc-cam-video');
+    const photo = capturePhoto(video);
+    stopCamera();
+    document.getElementById('sc-cam-area').style.display='none';
+    if (scState.activeCamSide === 'front') scState.frontCover = photo;
+    else scState.backCover = photo;
+    renderSmartCapture();
+    scState.step=3;
+    renderScStep();
+  });
+
+  // File upload
+  document.getElementById('sc-file-front').addEventListener('click', () => document.getElementById('sc-front-file').click());
+  document.getElementById('sc-file-back').addEventListener('click', () => document.getElementById('sc-back-file').click());
+  document.getElementById('sc-front-file').addEventListener('change', async e => {
+    const f=e.target.files[0]; if(!f) return;
+    scState.frontCover = await fileToBase64(f);
+    const prev=document.getElementById('sc-front-preview');
+    prev.innerHTML=`<img src="${scState.frontCover}" style="width:100%;height:100%;object-fit:cover">`;
+  });
+  document.getElementById('sc-back-file').addEventListener('change', async e => {
+    const f=e.target.files[0]; if(!f) return;
+    scState.backCover = await fileToBase64(f);
+    const prev=document.getElementById('sc-back-preview');
+    prev.innerHTML=`<img src="${scState.backCover}" style="width:100%;height:100%;object-fit:cover">`;
+  });
+  document.getElementById('sc-clear-front')?.addEventListener('click', () => { scState.frontCover=null; renderScStep(); });
+  document.getElementById('sc-clear-back')?.addEventListener('click', () => { scState.backCover=null; renderScStep(); });
+
+  // If web cover shown, capture it as base64
+  document.getElementById('sc-front-web-img')?.addEventListener('load', async function() {
+    if (!scState.frontCover && this.src) {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width=this.naturalWidth; canvas.height=this.naturalHeight;
+        canvas.getContext('2d').drawImage(this,0,0);
+        scState.frontCover = canvas.toDataURL('image/jpeg',0.85);
+      } catch(e) {}
+    }
+  });
+
+  // Navigation
+  document.getElementById('sc-back-2').addEventListener('click', () => { stopCamera(); scState.step=2; renderSmartCapture(); });
+
+  const buildAlbumAndOpen = () => {
+    const prefill = {
+      ...scState.prefill,
+      frontCover: scState.frontCover,
+      backCover: scState.backCover,
+    };
+    document.getElementById('sc-overlay').remove();
+    stopCamera(); stopBarcodeScanner();
+    openFormWithPrefill(prefill);
+  };
+
+  const saveDirectly = () => {
+    const newAlbum = {
+      id: genId(),
+      ...scState.prefill,
+      frontCover: scState.frontCover,
+      backCover: scState.backCover,
+      erstellt: today(), geaendert: today(),
+    };
+    checkDuplicatesForSave(newAlbum, () => {
+      state.alben.push(newAlbum);
+      saveData(); render();
+      scState.massCount++;
+      toast(`"${newAlbum.album}" gespeichert (${scState.massCount} gesamt)`, 'success');
+      // Reset for next
+      scState.step=1; scState.results=[]; scState.selectedResult=null; scState.prefill={}; scState.frontCover=null; scState.backCover=null;
+      renderSmartCapture();
+    });
+  };
+
+  document.getElementById('sc-open-form').addEventListener('click', buildAlbumAndOpen);
+  document.getElementById('sc-save-next')?.addEventListener('click', saveDirectly);
+}
+
+// Open form pre-filled from smart capture
+function openFormWithPrefill(prefill) {
+  const tpl = document.getElementById('tpl-form');
+  const node = tpl.content.cloneNode(true);
+  document.body.appendChild(node);
+  const overlay = document.getElementById('form-overlay');
+  state.editId = null;
+  state.formFrontCover = prefill.frontCover || null;
+  state.formBackCover = prefill.backCover || null;
+  document.getElementById('form-title').textContent = 'Neue Platte — Daten prüfen';
+
+  sv('f-medium', prefill.medium);sv('f-kuenstler', prefill.kuenstler);sv('f-album', prefill.album);
+  sv('f-genre', prefill.genre);sv('f-jahr', prefill.jahr);sv('f-label', prefill.label);
+  sv('f-land', prefill.land);sv('f-katalog', prefill.katalognummer);sv('f-format', prefill.format);
+
+  updateLagerPreview();
+  updateCoverPreview('front', state.formFrontCover);
+  updateCoverPreview('back', state.formBackCover);
+
+  // Same form logic as openForm
+  document.getElementById('form-tabs').addEventListener('click', e => {
+    const tab=e.target.closest('.tab'); if(!tab) return;
+    document.querySelectorAll('#form-tabs .tab').forEach(t=>t.classList.remove('active'));
+    tab.classList.add('active');
+    document.querySelectorAll('.tab-panel').forEach(p=>p.classList.add('hidden'));
+    document.getElementById('tab-'+tab.dataset.tab).classList.remove('hidden');
+  });
+  ['f-regal','f-fach','f-position'].forEach(id=>document.getElementById(id)?.addEventListener('input',updateLagerPreview));
+  document.getElementById('front-upload').addEventListener('click',e=>{if(e.target.closest('#front-remove'))return;document.getElementById('front-file').click();});
+  document.getElementById('back-upload').addEventListener('click',e=>{if(e.target.closest('#back-remove'))return;document.getElementById('back-file').click();});
+  document.getElementById('front-file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;state.formFrontCover=await fileToBase64(f);updateCoverPreview('front',state.formFrontCover);});
+  document.getElementById('back-file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;state.formBackCover=await fileToBase64(f);updateCoverPreview('back',state.formBackCover);});
+  document.getElementById('front-remove').addEventListener('click',e=>{e.stopPropagation();state.formFrontCover=null;updateCoverPreview('front',null);});
+  document.getElementById('back-remove').addEventListener('click',e=>{e.stopPropagation();state.formBackCover=null;updateCoverPreview('back',null);});
+  const close=()=>overlay.remove();
+  document.getElementById('form-close').addEventListener('click',close);
+  document.getElementById('form-cancel').addEventListener('click',close);
+  overlay.addEventListener('click',e=>{if(e.target===overlay)close();});
+  document.getElementById('form-save').addEventListener('click',()=>{
+    const albumTitle=document.getElementById('f-album').value.trim();
+    const kuenstler=document.getElementById('f-kuenstler').value.trim();
+    const komponist=document.getElementById('f-komponist').value.trim();
+    if(!albumTitle&&!kuenstler&&!komponist){toast('Bitte Titel oder Künstler eingeben','error');return;}
+    const newAlbum={
+      id:genId(),
+      medium:document.getElementById('f-medium').value,kuenstler,album:albumTitle,komponist,
+      dirigent:document.getElementById('f-dirigent').value,orchester:document.getElementById('f-orchester').value,
+      solisten:document.getElementById('f-solisten').value,jahr:document.getElementById('f-jahr').value,
+      aufnahmejahr:document.getElementById('f-aufnahmejahr').value,genre:document.getElementById('f-genre').value,
+      label:document.getElementById('f-label').value,land:document.getElementById('f-land').value,
+      katalognummer:document.getElementById('f-katalog').value,format:document.getElementById('f-format').value,
+      zustand:document.getElementById('f-zustand').value,kaufdatum:document.getElementById('f-kaufdatum').value,
+      kaufpreis:document.getElementById('f-kaufpreis').value,geschaetzterWert:document.getElementById('f-wert').value,
+      serie:document.getElementById('f-serie').value,serienNr:document.getElementById('f-serienNr').value,
+      box:document.getElementById('f-box').value,diskNr:document.getElementById('f-diskNr').value,
+      matrixnummer:document.getElementById('f-matrix').value,erstpressung:document.getElementById('f-erstpressung').checked,
+      regal:document.getElementById('f-regal').value,fach:document.getElementById('f-fach').value,
+      position:document.getElementById('f-position').value,bemerkung:document.getElementById('f-bemerkung').value,
+      frontCover:state.formFrontCover,backCover:state.formBackCover,
+      bewertung:document.getElementById('f-bewertung').value,zuletzt_gehoert:document.getElementById('f-gehoert').value,
+      digitalisiert:document.getElementById('f-digitalisiert').checked,dateiformat:document.getElementById('f-dateiformat').value,
+      erstellt:today(),geaendert:today(),
+    };
+    overlay.remove();
+    checkDuplicatesForSave(newAlbum,()=>{
+      state.alben.push(newAlbum);
+      saveData();render();
+      toast(`"${newAlbum.album}" gespeichert`,'success');
+    });
+  });
+}
+
+
+
+// ─── SMART CAPTURE ───────────────────────────────────────────────────────────
+// Discogs API (no auth needed for search)
+async function searchDiscogs(query, type='release') {
+  try {
+    const q = encodeURIComponent(query);
+    const url = `https://api.discogs.com/database/search?q=${q}&type=${type}&per_page=8&page=1`;
+    const r = await fetch(url, { headers: { 'User-Agent': 'VinylArchiv/1.0' } });
+    if (!r.ok) return [];
+    const data = await r.json();
+    return (data.results || []).map(item => ({
+      source: 'discogs',
+      id: item.id,
+      title: item.title || '',
+      artist: (item.title||'').split(' - ')[0] || '',
+      album: (item.title||'').split(' - ').slice(1).join(' - ') || item.title || '',
+      year: item.year || '',
+      label: item.label?.[0] || '',
+      katalognummer: item.catno || '',
+      land: item.country || '',
+      genre: item.genre?.[0] || item.style?.[0] || '',
+      format: item.format?.[0] || '',
+      coverUrl: item.cover_image || item.thumb || '',
+      thumb: item.thumb || '',
+      discogsId: item.id,
+      barcode: item.barcode?.[0] || '',
+      raw: item
+    }));
+  } catch(e) { return []; }
+}
+
+async function searchDiscogsBarcode(barcode) {
+  return searchDiscogs(barcode, 'release');
+}
+
+// MusicBrainz API (free, no key)
+async function searchMusicBrainz(query) {
+  try {
+    const q = encodeURIComponent(query);
+    const url = `https://musicbrainz.org/ws/2/release/?query=${q}&limit=8&fmt=json`;
+    const r = await fetch(url, { headers: { 'User-Agent': 'VinylArchiv/1.0 (local-app)' } });
+    if (!r.ok) return [];
+    const data = await r.json();
+    return (data.releases || []).map(rel => ({
+      source: 'musicbrainz',
+      id: rel.id,
+      title: rel.title || '',
+      artist: rel['artist-credit']?.[0]?.name || rel['artist-credit']?.[0]?.artist?.name || '',
+      album: rel.title || '',
+      year: rel.date?.slice(0,4) || '',
+      label: rel['label-info']?.[0]?.label?.name || '',
+      katalognummer: rel['label-info']?.[0]?.['catalog-number'] || '',
+      land: rel.country || '',
+      genre: '',
+      format: rel.media?.[0]?.format || '',
+      coverUrl: '',
+      thumb: '',
+      mbid: rel.id,
+      komponist: '',
+      raw: rel
+    }));
+  } catch(e) { return []; }
+}
+
+// MusicBrainz classical: get release details with composers/conductors
+async function getMBReleaseDetails(mbid) {
+  try {
+    const url = `https://musicbrainz.org/ws/2/release/${mbid}?inc=artists+recordings+artist-credits+release-groups+labels&fmt=json`;
+    const r = await fetch(url, { headers: { 'User-Agent': 'VinylArchiv/1.0 (local-app)' } });
+    if (!r.ok) return null;
+    return await r.json();
+  } catch(e) { return null; }
+}
+
+// Fetch Discogs cover image
+async function getDiscogsCover(discogsId) {
+  try {
+    const url = `https://api.discogs.com/releases/${discogsId}`;
+    const r = await fetch(url, { headers: { 'User-Agent': 'VinylArchiv/1.0' } });
+    if (!r.ok) return null;
+    const data = await r.json();
+    return data.images?.[0]?.uri || data.images?.[0]?.resource_url || null;
+  } catch(e) { return null; }
+}
+
+// Map result to album fields
+function resultToAlbum(result) {
+  const medium = (result.format||'').toLowerCase().includes('cd') ? 'CD' :
+                 (result.format||'').toLowerCase().includes('sacd') ? 'SACD' : 'Vinyl LP';
+  return {
+    kuenstler: result.artist || '',
+    album: result.album || result.title || '',
+    jahr: result.year || '',
+    label: result.label || '',
+    katalognummer: result.katalognummer || '',
+    land: result.land || '',
+    genre: mapGenre(result.genre),
+    format: mapFormat(result.format),
+    medium,
+    coverUrl: result.coverUrl || '',
+    discogsId: result.discogsId || '',
+    mbid: result.mbid || '',
+  };
+}
+
+function mapGenre(g) {
+  if (!g) return 'Klassik';
+  const gl = g.toLowerCase();
+  if (gl.includes('classic') || gl.includes('orchestr') || gl.includes('chamb') || gl.includes('opera')) return 'Klassik';
+  if (gl.includes('jazz')) return 'Jazz';
+  if (gl.includes('rock')) return 'Rock';
+  if (gl.includes('pop')) return 'Pop';
+  if (gl.includes('blues')) return 'Blues';
+  if (gl.includes('folk') || gl.includes('world')) return 'Weltmusik';
+  if (gl.includes('electr')) return 'Electronic';
+  return 'Klassik';
+}
+
+function mapFormat(f) {
+  if (!f) return '12"';
+  const fl = f.toLowerCase();
+  if (fl.includes('7')) return '7"';
+  if (fl.includes('10')) return '10"';
+  if (fl.includes('box')) return 'Box Set';
+  if (fl.includes('cd')) return 'Standard CD';
+  return '12"';
+}
+
+// ─── BARCODE SCANNER ─────────────────────────────────────────────────────────
+let barcodeStream = null;
+let barcodeInterval = null;
+
+async function startBarcodeScanner(videoEl, statusEl, onDetected) {
+  // Check if camera access is possible (requires https or localhost)
+  const canUseCamera = window.isSecureContext || location.protocol === 'https:' || location.hostname === 'localhost';
+  if (!canUseCamera || !navigator.mediaDevices) {
+    statusEl.textContent = '⚠️ Kamera nicht verfügbar — Barcode manuell eingeben';
+    return;
+  }
+  try {
+    barcodeStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } }
+    });
+    videoEl.srcObject = barcodeStream;
+    await videoEl.play();
+    statusEl.textContent = '📷 Barcode vor die Kamera halten...';
+    if ('BarcodeDetector' in window) {
+      const detector = new BarcodeDetector({ formats: ['ean_13','ean_8','upc_a','upc_e','code_128','code_39'] });
+      barcodeInterval = setInterval(async () => {
+        try {
+          const barcodes = await detector.detect(videoEl);
+          if (barcodes.length > 0) { stopBarcodeScanner(); onDetected(barcodes[0].rawValue); }
+        } catch(e) {}
+      }, 400);
+    } else {
+      statusEl.textContent = '⚠️ Barcode-Scanner nicht unterstützt — Barcode manuell eingeben';
+    }
+  } catch(e) {
+    statusEl.textContent = '⚠️ Kamera nicht verfügbar — Barcode manuell eingeben';
+  }
+}
+
+function stopBarcodeScanner() {
+  if (barcodeInterval) { clearInterval(barcodeInterval); barcodeInterval = null; }
+  if (barcodeStream) { barcodeStream.getTracks().forEach(t => t.stop()); barcodeStream = null; }
+}
+
+// ─── CAMERA PHOTO ─────────────────────────────────────────────────────────────
+let camStream = null;
+
+async function startCamera(videoEl) {
+  const canUseCamera = window.isSecureContext || location.protocol === 'https:' || location.hostname === 'localhost';
+  if (!canUseCamera || !navigator.mediaDevices) return false;
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: 'environment', width: { ideal: 1920 }, height: { ideal: 1080 } }
+    });
+    videoEl.srcObject = camStream;
+    await videoEl.play();
+    return true;
+  } catch(e) { return false; }
+}
+
+function stopCamera() {
+  if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+}
+
+function capturePhoto(videoEl) {
+  const canvas = document.createElement('canvas');
+  canvas.width = videoEl.videoWidth;
+  canvas.height = videoEl.videoHeight;
+  canvas.getContext('2d').drawImage(videoEl, 0, 0);
+  return canvas.toDataURL('image/jpeg', 0.85);
+}
+
+// ─── SMART CAPTURE DIALOG ────────────────────────────────────────────────────
+</script>
+</body>
+</html>
