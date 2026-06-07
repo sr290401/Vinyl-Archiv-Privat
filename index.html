@@ -1286,13 +1286,16 @@ function renderScStep1(body, footer) {
         URL.revokeObjectURL(url);
         if (barcodes.length > 0) {
           const barcode = barcodes[0].rawValue;
-          document.getElementById('sc-query').value = barcode;
+          // Set input value
+          const qInput = document.getElementById('sc-query');
+          if (qInput) qInput.value = barcode;
           statusEl.style.color = 'var(--green)';
           statusEl.style.borderColor = 'var(--green)';
           statusEl.textContent = '✓ Barcode erkannt: ' + barcode + ' — Suche läuft...';
           toast('Barcode erkannt: ' + barcode, 'success');
           e.target.value = '';
-          await runSearch(barcode);
+          // Small delay so UI updates before search
+          setTimeout(async () => { await runSearch(barcode); }, 300);
           return;
         } else {
           statusEl.style.color = 'var(--orange)';
@@ -1332,6 +1335,34 @@ function renderScStep1(body, footer) {
     document.getElementById('sc-overlay').remove();
     openForm(null);
   });
+}
+
+
+async function runSearch(query) {
+  const body = document.getElementById('sc-step-content');
+  if (!body) return;
+  // Show loading indicator
+  const loadDiv = document.createElement('div');
+  loadDiv.id = 'sc-loading-indicator';
+  loadDiv.className = 'sc-loading';
+  loadDiv.innerHTML = '<div class="sc-spinner"></div><div>Suche bei Discogs &amp; MusicBrainz...</div>';
+  body.appendChild(loadDiv);
+
+  const [discogsRes, mbRes] = await Promise.all([
+    searchDiscogs(query),
+    searchMusicBrainz(query)
+  ]);
+
+  document.getElementById('sc-loading-indicator')?.remove();
+  scState.results = [...discogsRes, ...mbRes];
+
+  if (scState.results.length === 0) {
+    toast('Keine Ergebnisse — bitte manuell erfassen', 'warning');
+    return;
+  }
+
+  scState.step = 2;
+  renderSmartCapture();
 }
 
 
