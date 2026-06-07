@@ -557,6 +557,17 @@ function setView(v){
 function buildFilterBar(){
   const bar=document.getElementById('filter-bar');
   bar.querySelectorAll('[data-genre]').forEach(c=>c.remove());
+  // Medium chips: only bind once
+  if (!bar._mediumBound) {
+    bar._mediumBound = true;
+    bar.querySelectorAll('[data-medium]').forEach(chip=>{
+      chip.addEventListener('click',()=>{
+        state.filterMedium=chip.dataset.medium;
+        bar.querySelectorAll('[data-medium]').forEach(x=>x.classList.toggle('active',x.dataset.medium===chip.dataset.medium));
+        render();
+      });
+    });
+  }
   const genres=['Alle',...Array.from(new Set(state.alben.map(a=>a.genre).filter(Boolean)))];
   genres.forEach(g=>{
     const chip=document.createElement('span');
@@ -565,9 +576,9 @@ function buildFilterBar(){
     chip.addEventListener('click',()=>{ state.filterGenre=g; bar.querySelectorAll('[data-genre]').forEach(c=>c.classList.toggle('active',c.dataset.genre===g)); render(); });
     bar.appendChild(chip);
   });
+  // Update active state on medium chips
   bar.querySelectorAll('[data-medium]').forEach(c=>{
     c.classList.toggle('active',c.dataset.medium===state.filterMedium);
-    c.onclick=()=>{ state.filterMedium=c.dataset.medium; bar.querySelectorAll('[data-medium]').forEach(x=>x.classList.toggle('active',x.dataset.medium===c.dataset.medium)); render(); };
   });
 }
 
@@ -587,6 +598,9 @@ function vinylSvg(){ return '<div class="vinyl-disc"></div>'; }
 
 // ─── Render: Sammlung ─────────────────────────────────────────────────────────
 function renderSammlung(){
+  // Sync search input with state (in case of programmatic changes)
+  const si=document.getElementById('search-input');
+  if(si && si.value !== state.suche) state.suche = si.value;
   buildFilterBar();
   const filtered=getFiltered();
   const dupIds=getDupIds();
@@ -1952,6 +1966,7 @@ function openFormWithPrefill(prefill) {
       regal:document.getElementById('f-regal').value,fach:document.getElementById('f-fach').value,
       position:document.getElementById('f-position').value,bemerkung:document.getElementById('f-bemerkung').value,
       frontCover:state.formFrontCover,backCover:state.formBackCover,
+      tracks:readTracksFromEditor('track-edit-list').length?readTracksFromEditor('track-edit-list'):(state.formTracks||[]),
       bewertung:document.getElementById('f-bewertung').value,zuletzt_gehoert:document.getElementById('f-gehoert').value,
       digitalisiert:document.getElementById('f-digitalisiert').checked,dateiformat:document.getElementById('f-dateiformat').value,
       erstellt:today(),geaendert:today(),
