@@ -265,6 +265,27 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM San
 .cam-wrap video{width:100%;display:block;max-height:220px;object-fit:cover}
 
 
+
+/* ─── Tracks ─────────────────────────────────────────────────────────────── */
+.tracklist{display:flex;flex-direction:column;gap:2px}
+.track-item{display:grid;grid-template-columns:28px 28px 1fr auto;align-items:center;gap:8px;padding:7px 10px;border-radius:var(--radius);background:var(--surface2);border:1px solid var(--border);transition:all .15s}
+.track-item:hover{border-color:var(--border2)}
+.track-item.track-disabled{opacity:.4}
+.track-nr{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);text-align:right}
+.track-check{width:16px;height:16px;accent-color:var(--gold);cursor:pointer}
+.track-info{min-width:0}
+.track-title{font-size:13px;color:var(--cream);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track-sub{font-size:11px;color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track-dur{font-family:'DM Mono',monospace;font-size:11px;color:var(--muted);flex-shrink:0}
+.track-side-header{padding:6px 10px;font-family:'DM Mono',monospace;font-size:10px;color:var(--gold);text-transform:uppercase;letter-spacing:.1em;background:var(--surface3);border-radius:var(--radius);margin-top:8px;margin-bottom:4px}
+.track-edit-row{display:grid;grid-template-columns:1fr 1fr 1fr 80px 32px;gap:6px;padding:8px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:4px}
+.track-edit-row input{background:var(--surface3);border:1px solid var(--border);border-radius:var(--radius);padding:5px 8px;color:var(--text);font-size:12px;font-family:'DM Sans',sans-serif;outline:none;width:100%}
+.track-edit-row input:focus{border-color:var(--gold-dim)}
+.sc-track-list{display:flex;flex-direction:column;gap:2px;max-height:280px;overflow-y:auto;margin-top:12px}
+.sc-track-item{display:grid;grid-template-columns:24px 24px 1fr auto;align-items:center;gap:8px;padding:6px 10px;border-radius:var(--radius);background:var(--surface2);border:1px solid var(--border)}
+.sc-track-item.unchecked{opacity:.45}
+.tracks-loading{display:flex;align-items:center;gap:10px;padding:16px;color:var(--muted);font-size:13px}
+
 </style>
 </head>
 <body>
@@ -327,6 +348,7 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM San
         <div class="tab" data-tab="sammlung">📦 Sammlung</div>
         <div class="tab" data-tab="lager">📍 Lager</div>
         <div class="tab" data-tab="cover">🖼 Cover</div>
+        <div class="tab" data-tab="tracks">🎵 Tracks</div>
         <div class="tab" data-tab="extras">⭐ Extras</div>
       </div>
       <div id="tab-stamm" class="tab-panel">
@@ -386,6 +408,14 @@ html,body{height:100%;background:var(--bg);color:var(--text);font-family:'DM San
           </div>
         </div>
       </div>
+      <div id="tab-tracks" class="tab-panel hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+          <div style="font-size:13px;color:var(--text2)">Tracks bearbeiten oder manuell hinzufügen</div>
+          <button class="btn btn-secondary btn-sm" id="track-add-btn">+ Track</button>
+        </div>
+        <div id="track-edit-list"></div>
+      </div>
+
       <div id="tab-extras" class="tab-panel hidden">
         <div class="form-grid">
           <div class="field"><label>Zuletzt gehört</label><input type="date" id="f-gehoert"></div>
@@ -970,6 +1000,7 @@ function openDetail(id){
           ${code!=='—'?`<div><div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px">Lagerort</div><span class="lager-code">${code}</span></div>`:''}
           ${stars?`<div><div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px">Bewertung</div><div class="rating-wrap">${stars}</div></div>`:''}
           ${a.bemerkung?`<div class="dfield"><div class="dl">Bemerkung</div><div class="dv" style="white-space:pre-wrap">${esc(a.bemerkung)}</div></div>`:''}
+          ${a.tracks&&a.tracks.length?`<div style="grid-column:1/-1"><div style="font-family:'DM Mono',monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px">Trackliste (${a.tracks.length})</div><div class="tracklist">${renderTrackDetail(a.tracks)}</div></div>`:''}
         </div>
       </div>
     </div>
@@ -1047,6 +1078,7 @@ function openForm(id){
   state.editId=id||null;
   state.formFrontCover=album?.frontCover||null;
   state.formBackCover=album?.backCover||null;
+  state.formTracks=album?.tracks?[...album.tracks]:[];
   document.getElementById('form-title').textContent=album?'Album bearbeiten':'Neues Album';
   if(album){
     sv('f-medium',album.medium);sv('f-kuenstler',album.kuenstler);sv('f-album',album.album);
@@ -1073,6 +1105,12 @@ function openForm(id){
     tab.classList.add('active');
     document.querySelectorAll('.tab-panel').forEach(p=>p.classList.add('hidden'));
     document.getElementById('tab-'+tab.dataset.tab).classList.remove('hidden');
+    if(tab.dataset.tab==='tracks'){
+      if(!state.formTracks) state.formTracks=[];
+      renderTrackEditor(state.formTracks,'track-edit-list');
+      const addBtn=document.getElementById('track-add-btn');
+      if(addBtn){ addBtn.onclick=()=>{ state.formTracks.push({id:genId(),trackNr:state.formTracks.length+1,titel:'',werk:'',komponist:'',dauer:'',seite:'',discNr:1,satz:'',opus:'',tonart:''}); renderTrackEditor(state.formTracks,'track-edit-list'); }; }
+    }
   });
   ['f-regal','f-fach','f-position'].forEach(id=>document.getElementById(id)?.addEventListener('input',updateLagerPreview));
   // Cover
@@ -1120,6 +1158,7 @@ function openForm(id){
       position:document.getElementById('f-position').value,
       bemerkung:document.getElementById('f-bemerkung').value,
       frontCover:state.formFrontCover,backCover:state.formBackCover,
+      tracks:readTracksFromEditor('track-edit-list').length?readTracksFromEditor('track-edit-list'):(state.formTracks||[]),
       bewertung:document.getElementById('f-bewertung').value,
       zuletzt_gehoert:document.getElementById('f-gehoert').value,
       digitalisiert:document.getElementById('f-digitalisiert').checked,
@@ -1144,6 +1183,192 @@ function updateCoverPreview(side,src){
   else{ upload.classList.remove('has-image'); const img=upload.querySelector('img'); if(img) img.remove(); upload.querySelector('.cover-placeholder').style.display=''; }
 }
 function fileToBase64(file){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=e=>res(e.target.result); r.onerror=rej; r.readAsDataURL(file); }); }
+
+// ─── TRACKS ──────────────────────────────────────────────────────────────────
+
+// Fetch tracks from MusicBrainz release
+async function fetchMBTracks(mbid) {
+  try {
+    const url = 'https://musicbrainz.org/ws/2/release/' + mbid + '?inc=recordings+artist-credits+work-rels+recording-rels&fmt=json';
+    const r = await fetch(url, { headers: { 'User-Agent': 'VinylArchiv/1.0 (local-app)' } });
+    if (!r.ok) return [];
+    const data = await r.json();
+    const tracks = [];
+    (data.media || []).forEach((medium, mi) => {
+      (medium.tracks || []).forEach(t => {
+        const rec = t.recording || {};
+        tracks.push({
+          id: genId(),
+          discNr: medium.position || (mi + 1),
+          seite: '',
+          trackNr: t.number || t.position || '',
+          titel: t.title || rec.title || '',
+          dauer: formatMS(t.length || rec.length || 0),
+          werk: '',
+          komponist: '',
+          satz: '',
+          opus: '',
+          tonart: '',
+        });
+      });
+    });
+    return tracks;
+  } catch(e) { return []; }
+}
+
+// Fetch tracks from Discogs release
+async function fetchDiscogsTracks(discogsId) {
+  try {
+    const url = 'https://api.discogs.com/releases/' + discogsId;
+    const r = await fetch(url, { headers: { 'User-Agent': 'VinylArchiv/1.0' } });
+    if (!r.ok) return [];
+    const data = await r.json();
+    const tracks = [];
+    let side = '';
+    (data.tracklist || []).forEach((t, i) => {
+      // Discogs uses position like "A1", "B2", "1", "2"
+      const pos = t.position || '';
+      const sideMatch = pos.match(/^([A-Z]+)/);
+      if (sideMatch) side = sideMatch[1];
+      else if (!pos && t.type_ === 'heading') { side = t.title; return; }
+      tracks.push({
+        id: genId(),
+        discNr: 1,
+        seite: sideMatch ? sideMatch[1] : '',
+        trackNr: pos,
+        titel: t.title || '',
+        dauer: t.duration || '',
+        werk: '',
+        komponist: (t.extraartists || []).filter(a => a.role && a.role.toLowerCase().includes('compos')).map(a => a.name).join(', '),
+        satz: '',
+        opus: '',
+        tonart: '',
+      });
+    });
+    return tracks;
+  } catch(e) { return []; }
+}
+
+function formatMS(ms) {
+  if (!ms) return '';
+  const s = Math.round(ms / 1000);
+  return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0');
+}
+
+// Render track list in step 3 of smart capture
+function renderScTracks(tracks, containerId) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  if (!tracks || !tracks.length) {
+    el.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:8px">Keine Tracks gefunden</div>';
+    return;
+  }
+  let html = '';
+  let lastSide = null;
+  tracks.forEach((t, i) => {
+    if (t.seite && t.seite !== lastSide) {
+      html += '<div class="track-side-header">Seite ' + esc(t.seite) + '</div>';
+      lastSide = t.seite;
+    }
+    html += '<div class="sc-track-item" id="sc-track-' + i + '">'
+      + '<span class="track-nr">' + esc(String(t.trackNr || (i+1))) + '</span>'
+      + '<input type="checkbox" class="track-check sc-track-cb" data-idx="' + i + '" checked>'
+      + '<div class="track-info">'
+      + '<div class="track-title">' + esc(t.titel) + '</div>'
+      + (t.werk||t.komponist||t.satz ? '<div class="track-sub">' + [t.komponist,t.werk,t.satz].filter(Boolean).map(esc).join(' · ') + '</div>' : '')
+      + '</div>'
+      + '<span class="track-dur">' + esc(t.dauer||'') + '</span>'
+      + '</div>';
+  });
+  el.innerHTML = html;
+  el.querySelectorAll('.sc-track-cb').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const row = document.getElementById('sc-track-' + cb.dataset.idx);
+      row.classList.toggle('unchecked', !cb.checked);
+    });
+  });
+}
+
+// Get confirmed tracks from step 3 UI
+function getConfirmedTracks(tracks) {
+  return tracks.filter((t, i) => {
+    const cb = document.querySelector('.sc-track-cb[data-idx="' + i + '"]');
+    return cb ? cb.checked : true;
+  });
+}
+
+// Render track editor in form (tab-tracks)
+function renderTrackEditor(tracks, containerId) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  if (!tracks || !tracks.length) {
+    el.innerHTML = '<div style="font-size:12px;color:var(--muted);padding:8px 0">Noch keine Tracks. Klicke auf "+ Track".</div>';
+    return;
+  }
+  let html = '<div style="display:grid;grid-template-columns:1fr 1fr 1fr 80px 32px;gap:6px;padding:4px 8px;font-family:DM Mono,monospace;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">'
+    + '<div>Titel</div><div>Werk / Satz</div><div>Komponist</div><div>Dauer</div><div></div></div>';
+  tracks.forEach((t, i) => {
+    html += '<div class="track-edit-row" data-idx="' + i + '">'
+      + '<input class="te-titel" value="' + esc(t.titel||'') + '" placeholder="Titel">'
+      + '<input class="te-werk" value="' + esc(t.werk||t.satz||'') + '" placeholder="Werk / Satz">'
+      + '<input class="te-komp" value="' + esc(t.komponist||'') + '" placeholder="Komponist">'
+      + '<input class="te-dur" value="' + esc(t.dauer||'') + '" placeholder="0:00">'
+      + '<button class="btn btn-ghost btn-icon btn-sm te-del" data-idx="' + i + '" style="color:var(--red)">🗑</button>'
+      + '</div>';
+  });
+  el.innerHTML = html;
+
+  // Delete buttons
+  el.querySelectorAll('.te-del').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.dataset.idx);
+      tracks.splice(idx, 1);
+      renderTrackEditor(tracks, containerId);
+    });
+  });
+}
+
+function readTracksFromEditor(containerId) {
+  const el = document.getElementById(containerId);
+  if (!el) return [];
+  const tracks = [];
+  el.querySelectorAll('.track-edit-row').forEach((row, i) => {
+    tracks.push({
+      id: genId(),
+      trackNr: i + 1,
+      titel: row.querySelector('.te-titel')?.value || '',
+      werk: row.querySelector('.te-werk')?.value || '',
+      komponist: row.querySelector('.te-komp')?.value || '',
+      dauer: row.querySelector('.te-dur')?.value || '',
+      seite: '', discNr: 1, satz: '', opus: '', tonart: '',
+    });
+  });
+  return tracks;
+}
+
+// Render tracks in detail view
+function renderTrackDetail(tracks) {
+  if (!tracks || !tracks.length) return '';
+  let html = '<div style="margin-top:4px">';
+  let lastSide = null;
+  tracks.forEach((t, i) => {
+    if (t.seite && t.seite !== lastSide) {
+      html += '<div class="track-side-header">Seite ' + esc(t.seite) + '</div>';
+      lastSide = t.seite;
+    }
+    html += '<div class="track-item">'
+      + '<span class="track-nr">' + esc(String(t.trackNr || (i+1))) + '</span>'
+      + '<span></span>'
+      + '<div class="track-info">'
+      + '<div class="track-title">' + esc(t.titel) + '</div>'
+      + (t.werk||t.komponist||t.satz ? '<div class="track-sub">' + [t.komponist,t.werk,t.satz].filter(Boolean).map(esc).join(' · ') + '</div>' : '')
+      + '</div>'
+      + '<span class="track-dur">' + esc(t.dauer||'') + '</span>'
+      + '</div>';
+  });
+  html += '</div>';
+  return html;
+}
 
 // ─── Init ─────────────────────────────────────────────────────────────────────
 loadData();
@@ -1172,7 +1397,7 @@ let scState = {
 };
 
 function openSmartCapture(massMode = false) {
-  scState = { step:1, results:[], selectedResult:null, prefill:{}, massMode, massCount:0, frontCover:null, backCover:null, activeCamSide:null };
+  scState = { step:1, results:[], selectedResult:null, prefill:{}, massMode, massCount:0, frontCover:null, backCover:null, activeCamSide:null, pendingTracks:null };
   renderSmartCapture();
 }
 
@@ -1429,11 +1654,27 @@ function renderScStep2(body, footer) {
 
   const bindResultClicks = () => {
     document.querySelectorAll('.sc-result-item').forEach(el => {
-      el.addEventListener('click', () => {
+      el.addEventListener('click', async () => {
         scState.selectedResult = scState.results[parseInt(el.dataset.idx)];
         document.querySelectorAll('.sc-result-item').forEach(x => x.classList.remove('selected'));
         el.classList.add('selected');
-        document.getElementById('sc-confirm-result').removeAttribute('disabled');
+        const confirmBtn = document.getElementById('sc-confirm-result');
+        if (confirmBtn) confirmBtn.removeAttribute('disabled');
+        // Fetch tracks in background
+        scState.pendingTracks = null;
+        const r = scState.selectedResult;
+        let tracks = [];
+        if (r.mbid) {
+          tracks = await fetchMBTracks(r.mbid);
+        }
+        if (!tracks.length && r.discogsId) {
+          tracks = await fetchDiscogsTracks(r.discogsId);
+        }
+        scState.pendingTracks = tracks;
+        // Show track count on confirm button
+        if (confirmBtn && tracks.length) {
+          confirmBtn.textContent = 'Weiter → (' + tracks.length + ' Tracks)';
+        }
       });
     });
   };
@@ -1469,6 +1710,13 @@ function renderScStep3(body, footer) {
       <div class="sc-preview-grid">
         ${fields.map(([l,v]) => `<div class="sc-preview-field"><div class="pfl">${l}</div><div class="pfv">${esc(v)}</div></div>`).join('')}
       </div>
+    </div>
+    <div style="font-family:'Playfair Display',serif;font-size:15px;color:var(--cream);margin-bottom:12px">🎵 Trackliste bestätigen</div>
+    <div id="sc-tracks-wrap" style="margin-bottom:20px">
+      ${scState.pendingTracks === null ? '<div class="tracks-loading"><div class="sc-spinner" style="width:20px;height:20px;border-width:2px"></div>Lade Tracks...</div>'
+        : scState.pendingTracks && scState.pendingTracks.length
+          ? '<div style=\"font-size:12px;color:var(--muted);margin-bottom:8px\">Haken entfernen zum Abwählen einzelner Tracks:</div><div class=\"sc-track-list\" id=\"sc-track-list\"></div>'
+          : '<div style=\"font-size:12px;color:var(--muted)\">Keine Tracks gefunden — können später manuell eingetragen werden.</div>'}
     </div>
     <div style="font-family:'Playfair Display',serif;font-size:15px;color:var(--cream);margin-bottom:12px">📸 Cover aufnehmen (optional)</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
@@ -1583,6 +1831,12 @@ function renderScStep3(body, footer) {
   document.getElementById('sc-clear-front')?.addEventListener('click', () => { scState.frontCover=null; renderScStep(); });
   document.getElementById('sc-clear-back')?.addEventListener('click', () => { scState.backCover=null; renderScStep(); });
 
+  // Render pending tracks
+  if (scState.pendingTracks && scState.pendingTracks.length) {
+    const tl = document.getElementById('sc-track-list');
+    if (tl) renderScTracks(scState.pendingTracks, 'sc-track-list');
+  }
+
   // If web cover shown, capture it as base64
   document.getElementById('sc-front-web-img')?.addEventListener('load', async function() {
     if (!scState.frontCover && this.src) {
@@ -1599,10 +1853,13 @@ function renderScStep3(body, footer) {
   document.getElementById('sc-back-2').addEventListener('click', () => { stopCamera(); scState.step=2; renderSmartCapture(); });
 
   const buildAlbumAndOpen = () => {
+    const confirmedTracks = scState.pendingTracks && scState.pendingTracks.length
+      ? getConfirmedTracks(scState.pendingTracks) : [];
     const prefill = {
       ...scState.prefill,
       frontCover: scState.frontCover,
       backCover: scState.backCover,
+      tracks: confirmedTracks,
     };
     document.getElementById('sc-overlay').remove();
     stopCamera(); stopBarcodeScanner();
@@ -1641,11 +1898,15 @@ function openFormWithPrefill(prefill) {
   state.editId = null;
   state.formFrontCover = prefill.frontCover || null;
   state.formBackCover = prefill.backCover || null;
+  state.formTracks = prefill.tracks ? [...prefill.tracks] : [];
   document.getElementById('form-title').textContent = 'Neue Platte — Daten prüfen';
 
   sv('f-medium', prefill.medium);sv('f-kuenstler', prefill.kuenstler);sv('f-album', prefill.album);
   sv('f-genre', prefill.genre);sv('f-jahr', prefill.jahr);sv('f-label', prefill.label);
   sv('f-land', prefill.land);sv('f-katalog', prefill.katalognummer);sv('f-format', prefill.format);
+
+  // Store tracks in form state
+  state.formTracks = prefill.tracks ? [...prefill.tracks] : [];
 
   updateLagerPreview();
   updateCoverPreview('front', state.formFrontCover);
